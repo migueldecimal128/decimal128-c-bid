@@ -1,0 +1,13 @@
+/build/
+/build-bench/
+/build-transc/
+.DS_Store
+
+# CTest output
+/Testing/
+
+# clangd index cache
+.cache/
+
+# telco benchmark run output
+telco.out*

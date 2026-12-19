@@ -1,0 +1,5 @@
+# Rosetta conformance corpora are verbatim third-party test vectors: keep their
+# bytes (incl. CRLF line endings in some dectest files) exactly as shipped, so
+# they match the Swift/Java/Kotlin reference corpora. The harness loaders strip
+# trailing CR, so line endings never affect results.
+rosetta/Resources/** -text

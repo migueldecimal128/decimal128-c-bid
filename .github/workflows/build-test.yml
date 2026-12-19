@@ -1,0 +1,61 @@
+name: build-test
+
+# Builds the primitive layer and runs the full CTest suite (GMP-oracle
+# conformance tests + fork-based death tests). GMP is the test-only big-integer
+# oracle; on Ubuntu it installs to standard paths, which CMake's find_path /
+# find_library locate without the Homebrew HINTS in primitive/CMakeLists.txt.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive   # decimal128-resources (rosetta corpora) mounted at resources/
+      # The ubuntu-latest image already ships CMake and libgmp-dev. Installing
+      # cmake through apt pulled a newer package from the archive mirrors, and a
+      # mirror DNS outage (2026-11-11) failed the job before anything built. So
+      # use the preinstalled CMake, and only reach for apt (with retries) if the
+      # GMP header is ever missing from a future image.
+      - name: Check CMake and GMP
+        run: |
+          cmake --version
+          if [ ! -f /usr/include/gmp.h ] && [ ! -f /usr/include/x86_64-linux-gnu/gmp.h ]; then
+            sudo apt-get -o Acquire::Retries=5 update
+            sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends libgmp-dev
+          fi
+      - name: Configure
+        run: cmake -S . -B build
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  # MSVC x64 build of the synthesize-from-limbs 128-bit backend (no __int128).
+  # libgmp is not available, so the CMake guards skip the GMP-oracle unit tests
+  # and the POSIX fork death tests; the Rosetta conformance suite (dectest /
+  # fptest / Intel / native, engine + public-umbrella) is the validation here.
+  # -A x64 is required: the VS generator can default to Win32, where the x64
+  # wide-arithmetic intrinsics (_umul128 / _udiv128 / _addcarry_u64) do not exist.
+  build-test-windows:
+    name: build-test (windows-msvc-x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive   # decimal128-resources (rosetta corpora) mounted at resources/
+      - name: Configure (MSVC x64)
+        run: cmake -S . -B build -A x64
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Test (Rosetta conformance)
+        run: ctest --test-dir build -C Release --output-on-failure
