@@ -267,7 +267,11 @@ static inline int toTwoLaneIntegerString(unsigned s, uint64_t c, char *out) {
 static PRIM_NOINLINE int formatPastShortPath(D128 x, int formatStyle, char *out);
 
 int d128_format(D128 x, int formatStyle, char *out) {
-    if ((formatStyle == FORMAT_AUTO || formatStyle == FORMAT_ENGINEERING) && d128_isFiniteCanonical(x)) {
+    // No finite-canonical test: both fast-path tests reject every other encoding. An
+    // infinity or NaN (G0..G3 == 1111) and a Case B value (G0 G1 == 11) read a qExp
+    // field of 6112 or more, above both ranges; a non-canonical Case A value has a
+    // coefficient of 10^34 or more, so c.dw1 is not zero.
+    if (formatStyle == FORMAT_AUTO || formatStyle == FORMAT_ENGINEERING) {
         U128 c = d128_u128(x);
         int qExp = d128_qExp(x);
         if (c.dw1 == 0 && (uint64_t)c.dw0 < SHORT_COEFF &&
