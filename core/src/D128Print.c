@@ -234,6 +234,33 @@ static inline int toShortString(unsigned s, unsigned f, uint64_t c, char *out) {
     return (int)(s + total);
 }
 
+// ---- Two-lane integer path: coefficient from 10^8 to below 10^16, qExp 0 ----
+//
+// Every style d128_format takes it for writes these integers in plain notation. The
+// coefficient splits into hi = c / 10^8 (1 to 8 digits, by multiply-high) and lo, its
+// last eight digits; render8Lane gives each as one lane of eight ASCII digits. The hi
+// lane, shifted down past its leading zeros, is stored at out + s; the lo lane, always
+// eight digits, is stored right after hi's digits, over the zero bytes the first store
+// left past them. Two 8-byte stores and the NUL; no branch depends on the value. The
+// bytes written stay inside the 64 bytes out must hold: the NUL, the last, is at most
+// out[17].
+
+#define TWO_LANE_COEFF (LANE_1E8 * LANE_1E8) // 10^16
+
+// Integer output of 10^8 <= c < 10^16 after a sign of length s (0 or 1): writes out
+// and the NUL, returns the length.
+static inline int toTwoLaneIntegerString(unsigned s, uint64_t c, char *out) {
+    uint64_t hi = (uint64_t)umulHi_64_64x64((int64_t)c, (int64_t)M_U64_DIV_1E8_LANE) >> 26;
+    uint64_t lo = c - hi * LANE_1E8;
+    unsigned t = (unsigned)(64 - clz_int_64((int64_t)hi)) * 1233 >> 12;
+    unsigned nh = t + (hi >= (uint64_t)pow10_128_dw0((int)t)); // hi's digits, 1 to 8
+    out[0] = (char)ascii_minus; // overwritten by the first digit unless the sign is set
+    storeLane(out + s, render8Lane(hi) >> ((8 * (8 - nh)) & 63));
+    storeLane(out + s + nh, render8Lane(lo));
+    out[s + nh + 8] = '\0';
+    return (int)(s + nh + 8);
+}
+
 // d128_format's paths past the short one, in their own frame: d128_format reaches
 // them by a tail call, so the short path does not set up the frame (and save the
 // registers) that these need.
@@ -247,6 +274,10 @@ int d128_format(D128 x, int formatStyle, char *out) {
             (unsigned)(qExp - MIN_PLAIN_EXPONENT) <= (unsigned)-MIN_PLAIN_EXPONENT) {
             unsigned s = (d128_signFlag(x)) ? 1 : 0;
             return toShortString(s, (unsigned)-qExp, (uint64_t)c.dw0, out);
+        }
+        if (c.dw1 == 0 && qExp == 0 && (uint64_t)c.dw0 < TWO_LANE_COEFF) {
+            unsigned s = (d128_signFlag(x)) ? 1 : 0;
+            return toTwoLaneIntegerString(s, (uint64_t)c.dw0, out);
         }
     }
     return formatPastShortPath(x, formatStyle, out);
