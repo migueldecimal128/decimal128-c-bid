@@ -14,7 +14,7 @@ add_library(core
     src/DivPow10.c
     src/Finalize.c
     src/D128Parse.c
-    src/QuadTab.c
+    src/Ascii4Digits.c
     src/BExpMinMax.c
     src/D128ArithCompare.c
     src/D128ArithAdd.c

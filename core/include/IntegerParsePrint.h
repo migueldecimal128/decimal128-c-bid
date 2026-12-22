@@ -22,7 +22,7 @@ void uIntToASCII(int digitPrintCount, int u, uint8_t *ascii, int off);
 void u64ToASCII(int digitPrintCount, int64_t value, uint8_t *ascii, int off);
 // Render the low `digitPrintCount` decimal digits of `value` into `ascii`
 // starting at `off`. Returns `digitPrintCount`.
-void u128ToASCII(int digitPrintCount, U128 value, uint8_t *ascii, int off);
+void renderU128(int digitPrintCount, U128 value, uint8_t *ascii, int off);
 void renderTailDigitsBeforeIndex(int renderDigitCount, int64_t value, uint8_t *ascii, int offMaxx);
 
 #endif

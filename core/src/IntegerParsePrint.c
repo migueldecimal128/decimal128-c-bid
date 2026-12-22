@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "IntegerParsePrint.h"
 
+#include "Ascii4Digits.h"  // storeAscii4Digits
 #include "D128Constants.h" // ascii_0
-#include "QuadTab.h"       // storeQuad
 #include "Tier0.h"         // ushr_64_64, umulHi_64_64x64, hi32_64
 #include "Verify.h"
 
@@ -16,7 +16,7 @@ static const int64_t DIVISOR_1E8 = INT64_C(100000000);
 // Signed dword arithmetic here is intended to wrap; -fwrapv (see top-level
 // CMakeLists) makes signed +/-/* overflow defined two's-complement wrapping,
 // matching Swift's &*/&-. The one place a value can legitimately exceed the
-// signed range (the q1<<32 low-limb recombine in u128ToASCII) is spelled as an
+// signed range (the q1<<32 low-limb recombine in renderU128) is spelled as an
 // unsigned shift, which is defined everywhere independent of -fwrapv.
 
 static void render8DigitsBeforeIndex(int64_t dw, uint8_t *ascii, int offMaxx);
@@ -43,7 +43,7 @@ void u64ToASCII(int digitPrintCount, int64_t value, uint8_t *ascii, int off) {
     }
 }
 
-void u128ToASCII(int digitPrintCount, U128 value, uint8_t *ascii, int off) {
+void renderU128(int digitPrintCount, U128 value, uint8_t *ascii, int off) {
     int64_t hi = value.dw1;
     int64_t lo = value.dw0;
     int ich = off + digitPrintCount;
@@ -82,12 +82,13 @@ void u128ToASCII(int digitPrintCount, U128 value, uint8_t *ascii, int off) {
     }
 }
 
-// Writes the 8 digits of dw < 1e8 to ascii[offMaxx - 8 .. offMaxx - 1]: two QUAD_TAB stores.
+// Writes the 8 digits of dw < 1e8 to ascii[offMaxx - 8 .. offMaxx - 1]: two
+// storeAscii4Digits stores.
 static void render8DigitsBeforeIndex(int64_t dw, uint8_t *ascii, int offMaxx) {
     int64_t abcd = ushr_64_64(umulHi_64_64x64(dw, M_U64_DIV_1E4), S_U64_DIV_1E4_HI);
     int64_t efgh = dw - abcd * 10000;
-    storeQuad(ascii + offMaxx - 8, (uint64_t)abcd);
-    storeQuad(ascii + offMaxx - 4, (uint64_t)efgh);
+    storeAscii4Digits(ascii + offMaxx - 8, (uint64_t)abcd);
+    storeAscii4Digits(ascii + offMaxx - 4, (uint64_t)efgh);
 }
 
 void renderTailDigitsBeforeIndex(int renderDigitCount, int64_t value, uint8_t *ascii, int offMaxx) {
@@ -100,7 +101,7 @@ void renderTailDigitsBeforeIndex(int renderDigitCount, int64_t value, uint8_t *a
         int64_t t0 = ushr_64_64(umulHi_64_64x64(t, M_U64_DIV_1E4), S_U64_DIV_1E4_HI);
         int64_t abcd = t - t0 * 10000;
         t = t0;
-        storeQuad(ascii + ib - 4, (uint64_t)abcd);
+        storeAscii4Digits(ascii + ib - 4, (uint64_t)abcd);
         ib -= 4;
         remainingDigitCount -= 4;
     }
