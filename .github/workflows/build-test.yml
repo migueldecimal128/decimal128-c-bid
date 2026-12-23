@@ -38,7 +38,24 @@ jobs:
       - name: Build
         run: cmake --build build
       - name: Test
-        run: ctest --test-dir build --output-on-failure
+        env:
+          ROSETTA_REPORT_DIR: ${{ github.workspace }}/rosetta-report/ctest
+        shell: bash
+        run: |
+          mkdir -p "$ROSETTA_REPORT_DIR"
+          ctest --test-dir build --output-on-failure
+
+      - name: Rosetta totals
+        if: always()
+        shell: bash
+        run: bash .github/rosetta-totals.sh
+      - name: Upload Rosetta reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rosetta-report-linux-gcc
+          path: rosetta-report/
+          if-no-files-found: ignore
 
   # MSVC x64 build of the synthesize-from-limbs 128-bit backend (no __int128).
   # libgmp is not available, so the CMake guards skip the GMP-oracle unit tests
@@ -58,4 +75,21 @@ jobs:
       - name: Build
         run: cmake --build build --config Release
       - name: Test (Rosetta conformance)
-        run: ctest --test-dir build -C Release --output-on-failure
+        env:
+          ROSETTA_REPORT_DIR: ${{ github.workspace }}/rosetta-report/ctest
+        shell: bash
+        run: |
+          mkdir -p "$ROSETTA_REPORT_DIR"
+          ctest --test-dir build -C Release --output-on-failure
+
+      - name: Rosetta totals
+        if: always()
+        shell: bash
+        run: bash .github/rosetta-totals.sh
+      - name: Upload Rosetta reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rosetta-report-windows-msvc-x64
+          path: rosetta-report/
+          if-no-files-found: ignore

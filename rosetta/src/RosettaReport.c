@@ -1,15 +1,42 @@
 // SPDX-License-Identifier: MIT
 #include "RosettaReport.h"
 
+#include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "RosettaShared.h"
 
 #define PORT "c"
 
+// Print one report line. With ROSETTA_REPORT_DIR set (CI), the line is
+// appended to <dir>/<port>-<runner>-<source>.txt instead of going to stdout:
+// opened, written whole and closed, so that runners in parallel never split
+// a line. The CI step prints the totals and problems from those files.
+static void emit(const char *source, const char *fmt, ...) {
+    char line[1024];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(line, sizeof line, fmt, ap);
+    va_end(ap);
+    const char *dir = getenv("ROSETTA_REPORT_DIR");
+    if (dir != NULL && dir[0] != '\0') {
+        char path[1024];
+        snprintf(path, sizeof path, "%s/%s-%s-%s.txt", dir, PORT, rshared_runner(), source);
+        FILE *f = fopen(path, "ab");
+        if (f != NULL) {
+            fputs(line, f);
+            fclose(f);
+            return;
+        }
+        fprintf(stderr, "rosetta: cannot append to %s\n", path);
+    }
+    fputs(line, stdout);
+}
+
 static void mismatch(RosettaReport *r, const char *what, const char *file) {
-    printf("ROSETTA-MISMATCH %s %s %s %s: %s\n", PORT, rshared_runner(), r->source, file, what);
+    emit(r->source, "ROSETTA-MISMATCH %s %s %s %s: %s\n", PORT, rshared_runner(), r->source, file, what);
     r->mismatches += 1;
 }
 
@@ -36,7 +63,7 @@ void rrep_init(RosettaReport *r, const char *source) {
     r->source = source;
     int i = 0;
     while (i < rshared_errorCount()) {
-        printf("ROSETTA-MISMATCH %s %s shared data: %s\n", PORT, rshared_runner(), rshared_error(i));
+        emit(r->source, "ROSETTA-MISMATCH %s %s shared data: %s\n", PORT, rshared_runner(), rshared_error(i));
         r->mismatches += 1;
         i += 1;
     }
@@ -44,7 +71,7 @@ void rrep_init(RosettaReport *r, const char *source) {
 
 void rrep_file(RosettaReport *r, const char *file, const RosettaOutcome *out) {
     int cases = out->passed + out->skipped + out->failed;
-    printf("ROSETTA %s %s %s %s cases=%d passed=%d skipped=%d failed=%d\n", PORT, rshared_runner(), r->source,
+    emit(r->source, "ROSETTA %s %s %s %s cases=%d passed=%d skipped=%d failed=%d\n", PORT, rshared_runner(), r->source,
            file, cases, out->passed, out->skipped, out->failed);
     addOutcome(&r->total, out);
     r->cases += cases;
@@ -85,7 +112,7 @@ static void checkRows(RosettaReport *r, const char *const *files, int n) {
 }
 
 void rrep_finish(RosettaReport *r) {
-    printf("ROSETTA %s %s %s TOTAL cases=%d passed=%d skipped=%d failed=%d\n", PORT, rshared_runner(), r->source,
+    emit(r->source, "ROSETTA %s %s %s TOTAL cases=%d passed=%d skipped=%d failed=%d\n", PORT, rshared_runner(), r->source,
            r->cases, r->total.passed, r->total.skipped, r->total.failed);
     // Skip reasons, sorted by tag.
     bool done[ROSETTA_MAX_SKIP_TAGS] = {false};
@@ -98,7 +125,7 @@ void rrep_finish(RosettaReport *r) {
             i += 1;
         }
         done[best] = true;
-        printf("ROSETTA-SKIP %s %s %s %d %s\n", PORT, rshared_runner(), r->source, r->total.skipCount[best],
+        emit(r->source, "ROSETTA-SKIP %s %s %s %d %s\n", PORT, rshared_runner(), r->source, r->total.skipCount[best],
                r->total.skipTag[best]);
         k += 1;
     }
