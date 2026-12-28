@@ -4,7 +4,7 @@
 #define DECIMAL128C_CORE_BASE2FLOATTABLES_H
 
 // Constants of the base-2 float kernel, 12 words, least significant first, the top bit of
-// the last word set: decimal128-c-libbid 648b420 src/bid_wide_tables.h (make_wide_tables.py).
+// the last word set. Written by core/tools/make_base2_float_tables.py.
 
 #include <stdint.h>
 
