@@ -20,8 +20,6 @@
 // (FixedPointTrig.c) or, when their error bound does not decide the rounding, to the base-2
 // float kernel (Base2FloatKernel.c).
 
-typedef enum { TRIG_SIN_PI, TRIG_COS_PI, TRIG_TAN_PI } TrigPi;
-
 static D128 kernel(TrigPiFunction fn, bool neg, u128 n, int k, int a, Round rounding, Context *ctxnull) {
     if ((fn == TRIG_PI_FUNCTION_COS) && (digitLen_u128(u128_lo(n), u128_hi(n)) - k <= -18)) {
         // cos pi g = 1 - (pi g)^2/2 + ..., g below 10^-18: less than a tenth of a unit below 1
@@ -34,7 +32,8 @@ static D128 kernel(TrigPiFunction fn, bool neg, u128 n, int k, int a, Round roun
 
 static D128 one(bool neg, Context *ctxnull) { return d128_fromInt64QExp_ctxnull(neg ? -1 : 1, 0, ctxnull); }
 
-static D128 trigPi(TrigPi fn, D128 x, Round rounding, Context *ctxnull) {
+// fn is TRIG_PI_FUNCTION_SIN, _COS or _TAN: the public function being computed.
+static D128 trigPi(TrigPiFunction fn, D128 x, Round rounding, Context *ctxnull) {
     D128_CANONICAL_ENTRY1(x, trigPi(fn, x, rounding, ctxnull), D128_SPECIALS_IN_BODY);
     if (rounding == ROUND_05_UP) {
         // Cold route: toward zero, then fix the last digit (Round05Up.h).
@@ -51,22 +50,21 @@ static D128 trigPi(TrigPi fn, D128 x, Round rounding, Context *ctxnull) {
     int k = -d128_qExp(x);
     if (u128_is0(c) || (k <= 0)) { // an integer: its multiples of 10 are even
         bool odd = (k == 0) && ((u128_lo(c) & 1) != 0);
-        if (fn == TRIG_COS_PI) { return one(odd, ctxnull); }
-        return d128_zero((fn == TRIG_TAN_PI) ? (xneg != odd) : xneg, 0); // 9.2.1
+        if (fn == TRIG_PI_FUNCTION_COS) { return one(odd, ctxnull); }
+        return d128_zero((fn == TRIG_PI_FUNCTION_TAN) ? (xneg != odd) : xneg, 0); // 9.2.1
     }
     if (k > 34) { // |x| below 1/10
-        TrigPiFunction kn = (fn == TRIG_SIN_PI) ? TRIG_PI_FUNCTION_SIN : (fn == TRIG_COS_PI) ? TRIG_PI_FUNCTION_COS : TRIG_PI_FUNCTION_TAN;
-        return kernel(kn, (fn == TRIG_COS_PI) ? false : xneg, c, k, 0, rounding, ctxnull);
+        return kernel(fn, (fn == TRIG_PI_FUNCTION_COS) ? false : xneg, c, k, 0, rounding, ctxnull);
     }
     // |x| = m + lo / 10^k, m odd or even
     bool odd;
     u128 d = fixed_ten(k), lo = fixedFractionOfTen(c, k, &odd);
     if (u128_is0(lo)) {
-        if (fn == TRIG_COS_PI) { return one(odd, ctxnull); }
-        return d128_zero((fn == TRIG_TAN_PI) ? (xneg != odd) : xneg, 0);
+        if (fn == TRIG_PI_FUNCTION_COS) { return one(odd, ctxnull); }
+        return d128_zero((fn == TRIG_PI_FUNCTION_TAN) ? (xneg != odd) : xneg, 0);
     }
     u128 lo2 = u128_add(lo, lo);
-    if (fn == TRIG_TAN_PI) {
+    if (fn == TRIG_PI_FUNCTION_TAN) {
         if (!u128_lt(lo2, d) && !u128_lt(d, lo2)) { return ctxSignalDivByZero_ctxnull(ctxnull, xneg != odd); } // 9.2.1
         bool neg = xneg;
         if (u128_lt(d, lo2)) { // tan pi (1 - f) = -tan pi f
@@ -80,16 +78,16 @@ static D128 trigPi(TrigPi fn, D128 x, Round rounding, Context *ctxnull) {
         return kernel(TRIG_PI_FUNCTION_COT, neg, u128_sub(d, lo2), k, 1, rounding, ctxnull); // tan pi f = cot pi (1/2 - f)
     }
     // sin pi (m + f) = (-1)^m sin pi f, cos pi (m + f) = (-1)^m cos pi f
-    bool neg = (fn == TRIG_SIN_PI) ? (xneg != odd) : odd;
+    bool neg = (fn == TRIG_PI_FUNCTION_SIN) ? (xneg != odd) : odd;
     if (u128_lt(d, lo2)) { // sin pi (1 - f) = sin pi f, cos pi (1 - f) = -cos pi f
         lo = u128_sub(d, lo);
         lo2 = u128_add(lo, lo);
-        if (fn == TRIG_COS_PI) { neg = !neg; }
+        if (fn == TRIG_PI_FUNCTION_COS) { neg = !neg; }
     }
-    if (!u128_lt(lo2, d)) { return (fn == TRIG_SIN_PI) ? one(neg, ctxnull) : d128_zero(false, 0); } // f = 1/2
+    if (!u128_lt(lo2, d)) { return (fn == TRIG_PI_FUNCTION_SIN) ? one(neg, ctxnull) : d128_zero(false, 0); } // f = 1/2
     u128 lo4 = u128_add(lo2, lo2);
     bool near = !u128_lt(d, lo4); // f at most 1/4: the kernel of the function itself
-    TrigPiFunction kn = ((fn == TRIG_SIN_PI) == near) ? TRIG_PI_FUNCTION_SIN : TRIG_PI_FUNCTION_COS;
+    TrigPiFunction kn = ((fn == TRIG_PI_FUNCTION_SIN) == near) ? TRIG_PI_FUNCTION_SIN : TRIG_PI_FUNCTION_COS;
     if (near) { return kernel(kn, neg, lo, k, 0, rounding, ctxnull); }
     return kernel(kn, neg, u128_sub(d, lo2), k, 1, rounding, ctxnull); // sin pi f = cos pi (1/2 - f)
 }
@@ -102,6 +100,6 @@ static D128 trigPi(TrigPi fn, D128 x, Round rounding, Context *ctxnull) {
     D128 d128_##name##_rnd(D128 x, Round rnd) { return trigPi(FN, x, rnd, NULL); }                           \
     D128 d128_##name##_ctx(D128 x, Context *ctx) { return trigPi(FN, x, ctx->round, ctx); }
 
-TRIG_PI_ENTRIES(sinPi, TRIG_SIN_PI)
-TRIG_PI_ENTRIES(cosPi, TRIG_COS_PI)
-TRIG_PI_ENTRIES(tanPi, TRIG_TAN_PI)
+TRIG_PI_ENTRIES(sinPi, TRIG_PI_FUNCTION_SIN)
+TRIG_PI_ENTRIES(cosPi, TRIG_PI_FUNCTION_COS)
+TRIG_PI_ENTRIES(tanPi, TRIG_PI_FUNCTION_TAN)
