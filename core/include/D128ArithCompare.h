@@ -89,18 +89,18 @@ PRIM_ALWAYS_INLINE int d128_cmp_sameHi64(D128 x, D128 y) {
 
 // Whether x and y are both canonical finite with one-word coefficients: Case A high
 // words that hold only the exponent and the sign.
-PRIM_ALWAYS_INLINE bool d128_bothOneWord(D128 x, D128 y) {
+PRIM_ALWAYS_INLINE bool d128_both_coeff64(D128 x, D128 y) {
     return ((((uint64_t)d128_rawHi64(x) | (uint64_t)d128_rawHi64(y)) & (uint64_t)D128_HI64_COEFF_MASK)
             | d128_hi64SpecialTerm(d128_rawHi64(x)) | d128_hi64SpecialTerm(d128_rawHi64(y))) == 0;
 }
 
-// d128_cmpOneWord (Go's ubdCmpWord) returns -1, 0 or 1 as x is below, equal to
-// or above y, for x and y that pass d128_bothOneWord. The coefficient of the operand
+// d128_cmp_coeff64 (Go's ubdCmpWord) returns -1, 0 or 1 as x is below, equal to
+// or above y, for x and y that pass d128_both_coeff64. The coefficient of the operand
 // with the larger exponent is scaled by 10^gap, gap capped at 19 (a larger gap with a
 // nonzero coefficient decides by itself), and compared with the other after one
 // 64-by-64-bit multiply; the result is chosen without branches. Inline in the
 // out-of-line cores (D128ArithCompare.c), not at the entries' call sites.
-PRIM_ALWAYS_INLINE int d128_cmpOneWord(D128 x, D128 y) {
+PRIM_ALWAYS_INLINE int d128_cmp_coeff64(D128 x, D128 y) {
     uint64_t xCoefficient = (uint64_t)d128_coeffLo64(x), yCoefficient = (uint64_t)d128_coeffLo64(y);
     // The sign that counts: a zero is not negative.
     int64_t xNegative = (int64_t)(((uint64_t)d128_rawHi64(x) >> D128_HI64_SIGN_SHIFT) & ((xCoefficient | -xCoefficient) >> 63) & 1);
@@ -125,150 +125,150 @@ PRIM_ALWAYS_INLINE int d128_cmpOneWord(D128 x, D128 y) {
 
 // The entries without a context, split as add is: inline, the same sign and exponent
 // with one-word coefficients, then any other pair of one-word coefficients
-// (d128_cmpOneWord); every other pair calls the out-of-line general compare. Taking
+// (d128_cmp_coeff64); every other pair calls the out-of-line general compare. Taking
 // the second one-word case inline keeps POWER9 from paying a call for it (taxi_trips,
 // tax_preparation); the out-of-line core still handles it for its other callers.
-PRIM_ALWAYS_INLINE Comparison754 cmp754QuietWithWordPath(D128 x, D128 y) {
+PRIM_ALWAYS_INLINE Comparison754 cmp754QuietWithCoeff64Path(D128 x, D128 y) {
     if (d128_sameHi64_coeff64(x, y)) {
         return (Comparison754)(d128_cmp_sameHi64(x, y) + 1); // CMP754_LT, _EQ or _GT
     }
-    if (d128_bothOneWord(x, y)) {
-        return (Comparison754)(d128_cmpOneWord(x, y) + 1); // CMP754_LT, _EQ or _GT
+    if (d128_both_coeff64(x, y)) {
+        return (Comparison754)(d128_cmp_coeff64(x, y) + 1); // CMP754_LT, _EQ or _GT
     }
     return cmp754Quiet(x, y);
 }
 
-PRIM_ALWAYS_INLINE Comparison754 cmp754SignalingWithWordPath(D128 x, D128 y) {
+PRIM_ALWAYS_INLINE Comparison754 cmp754SignalingWithCoeff64Path(D128 x, D128 y) {
     if (d128_sameHi64_coeff64(x, y)) {
         return (Comparison754)(d128_cmp_sameHi64(x, y) + 1); // CMP754_LT, _EQ or _GT
     }
-    if (d128_bothOneWord(x, y)) {
-        return (Comparison754)(d128_cmpOneWord(x, y) + 1); // CMP754_LT, _EQ or _GT
+    if (d128_both_coeff64(x, y)) {
+        return (Comparison754)(d128_cmp_coeff64(x, y) + 1); // CMP754_LT, _EQ or _GT
     }
     return cmp754Signaling(x, y);
 }
 
 // IEEE 754 quiet compare. Returns a `CMP754_*` code; NaN operands yield
 // `CMP754_UNORDERED`.
-PRIM_ALWAYS_INLINE Comparison754 d128_cmp754Quiet(D128 x, D128 y) { return cmp754QuietWithWordPath(x, y); }
+PRIM_ALWAYS_INLINE Comparison754 d128_cmp754Quiet(D128 x, D128 y) { return cmp754QuietWithCoeff64Path(x, y); }
 
 // IEEE 754 signaling compare. As `d128_cmp754Quiet`, but signals invalid on any
 // NaN. Returns a `CMP754_*` code.
 PRIM_ALWAYS_INLINE Comparison754 d128_cmp754Signaling(D128 x, D128 y) {
-    return cmp754SignalingWithWordPath(x, y);
+    return cmp754SignalingWithCoeff64Path(x, y);
 }
 
 // Quiet Boolean predicates without a context.
 
 PRIM_ALWAYS_INLINE bool d128_isEqual(D128 x, D128 y) {
-    return cmp754QuietWithWordPath(x, y) == CMP754_EQ;
+    return cmp754QuietWithCoeff64Path(x, y) == CMP754_EQ;
 }
 
 PRIM_ALWAYS_INLINE bool d128_isNotEqual(D128 x, D128 y) {
-    return cmp754QuietWithWordPath(x, y) != CMP754_EQ;
+    return cmp754QuietWithCoeff64Path(x, y) != CMP754_EQ;
 }
 
 PRIM_ALWAYS_INLINE bool d128_isLess(D128 x, D128 y) {
-    return cmp754QuietWithWordPath(x, y) == CMP754_LT;
+    return cmp754QuietWithCoeff64Path(x, y) == CMP754_LT;
 }
 
 PRIM_ALWAYS_INLINE bool d128_isLessEqual(D128 x, D128 y) {
-    Comparison754 r = cmp754QuietWithWordPath(x, y);
+    Comparison754 r = cmp754QuietWithCoeff64Path(x, y);
     return r == CMP754_LT || r == CMP754_EQ;
 }
 
 PRIM_ALWAYS_INLINE bool d128_isGreater(D128 x, D128 y) {
-    return cmp754QuietWithWordPath(x, y) == CMP754_GT;
+    return cmp754QuietWithCoeff64Path(x, y) == CMP754_GT;
 }
 
 PRIM_ALWAYS_INLINE bool d128_isGreaterEqual(D128 x, D128 y) {
-    Comparison754 r = cmp754QuietWithWordPath(x, y);
+    Comparison754 r = cmp754QuietWithCoeff64Path(x, y);
     return r == CMP754_GT || r == CMP754_EQ;
 }
 
 PRIM_ALWAYS_INLINE bool d128_isUnordered(D128 x, D128 y) {
-    return cmp754QuietWithWordPath(x, y) == CMP754_UNORDERED;
+    return cmp754QuietWithCoeff64Path(x, y) == CMP754_UNORDERED;
 }
 
 PRIM_ALWAYS_INLINE bool d128_isOrdered(D128 x, D128 y) {
-    return cmp754QuietWithWordPath(x, y) != CMP754_UNORDERED;
+    return cmp754QuietWithCoeff64Path(x, y) != CMP754_UNORDERED;
 }
 
 // `not(x > y)` -- true when `x <= y` or unordered. Distinct from
 // `isLessEqual` because NaN cases differ: this returns true on
 // unordered, the other false.
 PRIM_ALWAYS_INLINE bool d128_isNotGreater(D128 x, D128 y) {
-    return cmp754QuietWithWordPath(x, y) != CMP754_GT;
+    return cmp754QuietWithCoeff64Path(x, y) != CMP754_GT;
 }
 
 // `not(x < y)` -- true when `x >= y` or unordered.
 PRIM_ALWAYS_INLINE bool d128_isNotLess(D128 x, D128 y) {
-    return cmp754QuietWithWordPath(x, y) != CMP754_LT;
+    return cmp754QuietWithCoeff64Path(x, y) != CMP754_LT;
 }
 
 // True when `x > y` or unordered.
 PRIM_ALWAYS_INLINE bool d128_isGreaterUnordered(D128 x, D128 y) {
-    Comparison754 r = cmp754QuietWithWordPath(x, y);
+    Comparison754 r = cmp754QuietWithCoeff64Path(x, y);
     return r == CMP754_GT || r == CMP754_UNORDERED;
 }
 
 // True when `x < y` or unordered.
 PRIM_ALWAYS_INLINE bool d128_isLessUnordered(D128 x, D128 y) {
-    Comparison754 r = cmp754QuietWithWordPath(x, y);
+    Comparison754 r = cmp754QuietWithCoeff64Path(x, y);
     return r == CMP754_LT || r == CMP754_UNORDERED;
 }
 
 // Signaling Boolean predicates without a context.
 
 PRIM_ALWAYS_INLINE bool d128_isEqualSignaling(D128 x, D128 y) {
-    return cmp754SignalingWithWordPath(x, y) == CMP754_EQ;
+    return cmp754SignalingWithCoeff64Path(x, y) == CMP754_EQ;
 }
 
 PRIM_ALWAYS_INLINE bool d128_isNotEqualSignaling(D128 x, D128 y) {
-    return cmp754SignalingWithWordPath(x, y) != CMP754_EQ;
+    return cmp754SignalingWithCoeff64Path(x, y) != CMP754_EQ;
 }
 
 PRIM_ALWAYS_INLINE bool d128_isLessSignaling(D128 x, D128 y) {
-    return cmp754SignalingWithWordPath(x, y) == CMP754_LT;
+    return cmp754SignalingWithCoeff64Path(x, y) == CMP754_LT;
 }
 
 PRIM_ALWAYS_INLINE bool d128_isLessEqualSignaling(D128 x, D128 y) {
-    Comparison754 r = cmp754SignalingWithWordPath(x, y);
+    Comparison754 r = cmp754SignalingWithCoeff64Path(x, y);
     return r == CMP754_LT || r == CMP754_EQ;
 }
 
 PRIM_ALWAYS_INLINE bool d128_isGreaterSignaling(D128 x, D128 y) {
-    return cmp754SignalingWithWordPath(x, y) == CMP754_GT;
+    return cmp754SignalingWithCoeff64Path(x, y) == CMP754_GT;
 }
 
 PRIM_ALWAYS_INLINE bool d128_isGreaterEqualSignaling(D128 x, D128 y) {
-    Comparison754 r = cmp754SignalingWithWordPath(x, y);
+    Comparison754 r = cmp754SignalingWithCoeff64Path(x, y);
     return r == CMP754_GT || r == CMP754_EQ;
 }
 
 PRIM_ALWAYS_INLINE bool d128_isUnorderedSignaling(D128 x, D128 y) {
-    return cmp754SignalingWithWordPath(x, y) == CMP754_UNORDERED;
+    return cmp754SignalingWithCoeff64Path(x, y) == CMP754_UNORDERED;
 }
 
 PRIM_ALWAYS_INLINE bool d128_isOrderedSignaling(D128 x, D128 y) {
-    return cmp754SignalingWithWordPath(x, y) != CMP754_UNORDERED;
+    return cmp754SignalingWithCoeff64Path(x, y) != CMP754_UNORDERED;
 }
 
 PRIM_ALWAYS_INLINE bool d128_isNotGreaterSignaling(D128 x, D128 y) {
-    return cmp754SignalingWithWordPath(x, y) != CMP754_GT;
+    return cmp754SignalingWithCoeff64Path(x, y) != CMP754_GT;
 }
 
 PRIM_ALWAYS_INLINE bool d128_isNotLessSignaling(D128 x, D128 y) {
-    return cmp754SignalingWithWordPath(x, y) != CMP754_LT;
+    return cmp754SignalingWithCoeff64Path(x, y) != CMP754_LT;
 }
 
 PRIM_ALWAYS_INLINE bool d128_isGreaterUnorderedSignaling(D128 x, D128 y) {
-    Comparison754 r = cmp754SignalingWithWordPath(x, y);
+    Comparison754 r = cmp754SignalingWithCoeff64Path(x, y);
     return r == CMP754_GT || r == CMP754_UNORDERED;
 }
 
 PRIM_ALWAYS_INLINE bool d128_isLessUnorderedSignaling(D128 x, D128 y) {
-    Comparison754 r = cmp754SignalingWithWordPath(x, y);
+    Comparison754 r = cmp754SignalingWithCoeff64Path(x, y);
     return r == CMP754_LT || r == CMP754_UNORDERED;
 }
 

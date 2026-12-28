@@ -9,7 +9,7 @@
 #include "Finalize.h"                 // finalize_256_ctxnull
 #include "FixedPointExpLog.h"         // u128, mul_u64Array, sqr_u64Array, pow10_4, udiv128
 #include "InvalidCause.h"
-#include "MultiPrecisionElementary.h" // divideWordStrings
+#include "MultiPrecisionElementary.h" // divideU64Strings
 #include "Residue.h"
 #include "U256Sqrt.h"                 // isqrtFloor
 #include "Verify.h"
@@ -94,8 +94,8 @@ static D128 rSqrtFnz(D128 x, Round rounding, Context *ctxnull) {
     mul_u64Array(n, t1, 4, t2, 4);
     int nn = wordCount(n, 8), nc = wordCount(c, 2);
     // R = floor(N / c), below 10^76 < 2^253, and whether anything is left over.
-    uint64_t quotient[WORD_STRING_MAX_WORDS] = {0};
-    bool fraction = divideWordStrings(quotient, n, nn, c, nc);
+    uint64_t quotient[U64_STRING_MAX_COUNT] = {0};
+    bool fraction = divideU64Strings(quotient, n, nn, c, nc);
     uint64_t r[4] = {quotient[0], quotient[1], quotient[2], quotient[3]};
     U256 R = {.dw0 = (int64_t)r[0], .dw1 = (int64_t)r[1], .dw2 = (int64_t)r[2], .dw3 = (int64_t)r[3]};
     U256 sU = isqrtFloor(R); // s^2 <= R < (s + 1)^2

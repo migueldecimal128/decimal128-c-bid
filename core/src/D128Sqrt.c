@@ -7,7 +7,7 @@
 #include "D128StripTrailingZeros.h" // d128_stripTrailingZeros
 #include "Finalize.h"               // finalize_256_ctxnull
 #include "U128Arith.h"              // isZero_bool_128
-#include "DivPow10WordReciprocal.h" // udiv128_pow10
+#include "DivPow10U64Reciprocal.h" // udiv128_pow10
 #include "U256Sqrt.h"               // sqrtFloorScaled, SqrtFloor
 #include "Verify.h"
 #include "Round05Up.h"

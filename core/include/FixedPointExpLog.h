@@ -17,7 +17,7 @@
 #include "Compiler.h"           // PRIM_ALWAYS_INLINE
 #include "FinalizeTte.h"        // p10lo, p10hi, pow10_4, bitLen_u64, digitLen_u128
 #include "FixedPointTables.h"
-#include "DivPow10WordReciprocal.h" // udiv128_pow10, udiv128by64_pow10
+#include "DivPow10U64Reciprocal.h" // udiv128_pow10, udiv128by64_pow10
 #include "Native128.h"          // DECIMAL128_NATIVE_UINT128, umulFull_64_64x64, addCarry64, subBorrow64
 
 // u128: unsigned 128-bit arithmetic modulo 2^128. With a native __int128 each helper is the

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 #include "D128CodecDpd.h"
 
-#include "DivPow10WordReciprocal.h" // udiv128_pow10
+#include "DivPow10U64Reciprocal.h" // udiv128_pow10
 
 static const int64_t EIGHTEEN_NINES = INT64_C(999999999999999999);  // 10^18 - 1
 static const int64_t TEN_POW_15_U64 = INT64_C(1000000000000000);

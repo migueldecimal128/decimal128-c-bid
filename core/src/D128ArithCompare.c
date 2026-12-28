@@ -78,11 +78,11 @@ static PRIM_NOINLINE Comparison754 cmp754SpecialsSignaling_ctx(D128 x, D128 y, C
     return cmp754NotFinite(x, y);
 }
 
-// x and y one-word (d128_bothOneWord): a zero or differing signs decide by the signs
-// alone, x's signed sense (-1, 0 or 1) against y's; otherwise d128_cmpOneWord.
+// x and y one-word (d128_both_coeff64): a zero or differing signs decide by the signs
+// alone, x's signed sense (-1, 0 or 1) against y's; otherwise d128_cmp_coeff64.
 // The early return is a branch, which costs nothing at the entries' call sites: it is
 // out of line, past their inline same-high-word test.
-static inline Comparison754 cmp754OneWordPair(D128 x, D128 y) {
+static inline Comparison754 cmp754Coeff64Pair(D128 x, D128 y) {
     uint64_t xCoefficient = (uint64_t)d128_coeffLo64(x), yCoefficient = (uint64_t)d128_coeffLo64(y);
     int xNegative = (int)(((uint64_t)d128_rawHi64(x) >> D128_HI64_SIGN_SHIFT) & 1);
     int yNegative = (int)(((uint64_t)d128_rawHi64(y) >> D128_HI64_SIGN_SHIFT) & 1);
@@ -91,13 +91,13 @@ static inline Comparison754 cmp754OneWordPair(D128 x, D128 y) {
         int ySense = (yCoefficient == 0) ? 0 : 1 - 2 * yNegative;
         return comparison754_fromSignum((xSense > ySense) - (xSense < ySense));
     }
-    return comparison754_fromSignum(d128_cmpOneWord(x, y));
+    return comparison754_fromSignum(d128_cmp_coeff64(x, y));
 }
 
 PRIM_NOINLINE Comparison754 cmp754Quiet(D128 x, D128 y) {
     // Tri-state cores. Quiet: signals only on sNaN; signaling: on any NaN. The non-ctx
     // forms discard flags; the _ctx forms accumulate invalidOperation.
-    if (d128_bothOneWord(x, y)) { return cmp754OneWordPair(x, y); }
+    if (d128_both_coeff64(x, y)) { return cmp754Coeff64Pair(x, y); }
     int fast = cmpFastAligned(x, y);
     if (fast >= 0) { return (Comparison754)fast; }
     D128_CANONICAL_ENTRY2(x, y, cmp754Quiet(x, y), return cmp754SpecialsQuiet(x, y));
@@ -105,7 +105,7 @@ PRIM_NOINLINE Comparison754 cmp754Quiet(D128 x, D128 y) {
 }
 
 PRIM_NOINLINE Comparison754 cmp754Signaling(D128 x, D128 y) {
-    if (d128_bothOneWord(x, y)) { return cmp754OneWordPair(x, y); }
+    if (d128_both_coeff64(x, y)) { return cmp754Coeff64Pair(x, y); }
     int fast = cmpFastAligned(x, y);
     if (fast >= 0) { return (Comparison754)fast; }
     D128_CANONICAL_ENTRY2(x, y, cmp754Signaling(x, y), return cmp754SpecialsSignaling(x, y));
@@ -198,7 +198,7 @@ static Comparison754 cmp754NotFinite(D128 x, D128 y) {
 }
 
 Comparison754 cmp754Quiet_ctx(D128 x, D128 y, Context *ctx) {
-    if (d128_bothOneWord(x, y)) { return cmp754OneWordPair(x, y); }
+    if (d128_both_coeff64(x, y)) { return cmp754Coeff64Pair(x, y); }
     int fast = cmpFastAligned(x, y);
     if (fast >= 0) { return (Comparison754)fast; }
     D128_CANONICAL_ENTRY2(x, y, cmp754Quiet_ctx(x, y, ctx), return cmp754SpecialsQuiet_ctx(x, y, ctx));
@@ -206,7 +206,7 @@ Comparison754 cmp754Quiet_ctx(D128 x, D128 y, Context *ctx) {
 }
 
 Comparison754 cmp754Signaling_ctx(D128 x, D128 y, Context *ctx) {
-    if (d128_bothOneWord(x, y)) { return cmp754OneWordPair(x, y); }
+    if (d128_both_coeff64(x, y)) { return cmp754Coeff64Pair(x, y); }
     int fast = cmpFastAligned(x, y);
     if (fast >= 0) { return (Comparison754)fast; }
     D128_CANONICAL_ENTRY2(x, y, cmp754Signaling_ctx(x, y, ctx),

@@ -110,7 +110,7 @@ static bool roundWords(Fixed192 m, int sh, int e10, int window, bool neg, Round 
     return true;
 }
 
-static bool trigPiOfWords(TrigPiFunction fn, bool neg, const uint64_t *o, int no, int sh, int rel, Round rounding,
+static bool trigPiOfU64Array(TrigPiFunction fn, bool neg, const uint64_t *o, int no, int sh, int rel, Round rounding,
                           Context *ctxnull, D128 *out);
 
 bool fixedPointTrigPi(TrigPiFunction fn, bool neg, u128 n, int k, int a, Round rounding, Context *ctxnull, D128 *out) {
@@ -124,12 +124,12 @@ bool fixedPointTrigPi(TrigPiFunction fn, bool neg, u128 n, int k, int a, Round r
     }
     uint64_t o[7];
     int sh = ofDecimal_u64Array(o, n, -k) + a; // g = o / 2^sh, o at least 2^255
-    return trigPiOfWords(fn, neg, o, 7, sh, 250, rounding, ctxnull, out);
+    return trigPiOfU64Array(fn, neg, o, 7, sh, 250, rounding, ctxnull, out);
 }
 
 // fn of pi g, g = o / 2^sh in (0, 1/4], o of no words (at most 10) and at least 2^255, its relative
 // error below 2^-rel.
-static bool trigPiOfWords(TrigPiFunction fn, bool neg, const uint64_t *o, int no, int sh, int rel, Round rounding,
+static bool trigPiOfU64Array(TrigPiFunction fn, bool neg, const uint64_t *o, int no, int sh, int rel, Round rounding,
                           Context *ctxnull, D128 *out) {
     // sin pi g = sn / 2^(192 + zs), vers pi g = vs / 2^192
     Fixed192 sn, vs, p, q;
@@ -236,12 +236,12 @@ static bool trigPiOfFraction(TrigPiFunction fn, bool neg, const uint64_t g[10], 
     if (rel > 250) { rel = 250; }
     uint64_t a4[4], o[9];
     shr_u64Array(a4, 4, g, 10, bits - 256); // the top 256 bits, low by below 2^-255 of them
-    if (k == 0) { return trigPiOfWords(fn, neg, a4, 4, 768 + a - bits, rel, rounding, ctxnull, out); }
+    if (k == 0) { return trigPiOfU64Array(fn, neg, a4, 4, 768 + a - bits, rel, rounding, ctxnull, out); }
     int j = (15 + k) >> 4;
     uint64_t m = p10lo(16 * j - k), t5[5];
     mul_u64Array(t5, a4, 4, &m, 1);
     mul_u64Array(o, t5, 5, FIXED_P10[j], 4);
-    return trigPiOfWords(fn, neg, o, 9, FIXED_P10_SHIFT[j] + 768 + a - bits, rel, rounding, ctxnull, out);
+    return trigPiOfU64Array(fn, neg, o, 9, FIXED_P10_SHIFT[j] + 768 + a - bits, rel, rounding, ctxnull, out);
 }
 
 bool fixedPointTrig(TrigFunction fn, bool xneg, u128 c, int q, Round rounding, Context *ctxnull, D128 *out) {

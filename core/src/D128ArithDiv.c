@@ -35,10 +35,10 @@ static int imax3(int a, int b, int c) {
     return (m > c) ? m : c;
 }
 
-// digitLen_word is the number of decimal digits of c (0 for 0): the estimate from
+// digitLen_u64 is the number of decimal digits of c (0 for 0): the estimate from
 // the bit length is the count or one short, and it is short exactly when
 // c - 10^t does not borrow.
-static inline int digitLen_word(uint64_t c) {
+static inline int digitLen_u64(uint64_t c) {
     int t = (bitLen_u64(c) * 1233) >> 12;
     uint64_t z;
     uint64_t b = subBorrow64(0, c, (uint64_t)pow10_128_dw0(t), &z);
@@ -241,7 +241,7 @@ D128 d128_divide_tte(D128 x, D128 y) {
     }
     int64_t signBit = (d128_rawHi64(x) ^ d128_rawHi64(y)) & D128_HI64_SIGN; // the quotient's sign, in place
     int exp = d128_qExp(x) - d128_qExp(y);                           // the preferred exponent
-    int db = digitLen_word(b);
+    int db = digitLen_u64(b);
 
     if (b == (uint64_t)pow10_128_dw0(db - 1)) {
         // A power of ten.
@@ -293,7 +293,7 @@ D128 d128_divide_tte(D128 x, D128 y) {
     if (xhi == 0) {
         // One-word dividend: whichever coefficient is shorter is scaled by the
         // difference in digits, the other by 10^0.
-        int e = db - digitLen_word(a);
+        int e = db - digitLen_u64(a);
         int ea = (e < 0) ? 0 : e;
         int eb = (-e < 0) ? 0 : -e;
         uint64_t ah, bh;

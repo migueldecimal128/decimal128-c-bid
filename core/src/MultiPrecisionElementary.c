@@ -10,7 +10,7 @@
 #include "FinalizeTte.h" // mul64, add64, sub64, bitLen_u64
 #include "Residue.h"
 #include "U128Arith.h"   // fromLoHi_128_64x64
-#include "DivPow10WordReciprocal.h" // udiv128by64_pow10
+#include "DivPow10U64Reciprocal.h" // udiv128by64_pow10
 #include "Native128.h"   // udiv128
 #include "PrimitiveTables.h" // pow10_64
 #include "Tier0.h"       // clz_int_64
@@ -619,7 +619,7 @@ static MultiWordFloat divideFloats(WordArena *a, int n, MultiWordFloat x, MultiW
     return z;
 }
 
-bool divideWordStrings(uint64_t *quotient, const uint64_t *dividend, int dividendCount,
+bool divideU64Strings(uint64_t *quotient, const uint64_t *dividend, int dividendCount,
                        const uint64_t *divisor, int divisorCount) {
     if (divisorCount == 1) {
         // One word: the reciprocal division (divideByReciprocal) on the divisor
@@ -638,8 +638,8 @@ bool divideWordStrings(uint64_t *quotient, const uint64_t *dividend, int dividen
     }
     // Knuth's algorithm D (divideWords) on the operands shifted so that the
     // divisor's top bit is set, with a zero word on top of the dividend.
-    uint64_t shiftedDivisor[WORD_STRING_MAX_WORDS];
-    uint64_t shiftedDividend[WORD_STRING_MAX_WORDS + 2];
+    uint64_t shiftedDivisor[U64_STRING_MAX_COUNT];
+    uint64_t shiftedDividend[U64_STRING_MAX_COUNT + 2];
     unsigned shift = (unsigned)leadingZeros64(divisor[divisorCount - 1]);
     for (int i = divisorCount - 1; i >= 0; i--) {
         uint64_t below = (i > 0) ? divisor[i - 1] : 0;

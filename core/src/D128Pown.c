@@ -13,7 +13,7 @@
 #include "PrimitiveTables.h" // pow10_128_dw0/dw1, pow10_64
 #include "U128Arith.h"       // fromLoHi_128_64x64
 #include "Round05Up.h"
-#include "DivPow10WordReciprocal.h" // udiv128by64_pow10 (stripping trailing zeros)
+#include "DivPow10U64Reciprocal.h" // udiv128by64_pow10 (stripping trailing zeros)
 
 // IEEE 754-2019 §9.2 pown(x, n) = x^n, Go's math/decimal Pown: the special
 // cases and the exact powers decided from the coefficients, and the rest
@@ -28,27 +28,27 @@
 
 // The exact path keeps c^|n| whole when it fits in this many bits (16 words).
 #define EXACT_POWER_MAX_BITS 1024
-#define EXACT_POWER_MAX_WORDS (EXACT_POWER_MAX_BITS / 64)
+#define EXACT_POWER_MAX_U64_COUNT (EXACT_POWER_MAX_BITS / 64)
 
 // The digits the exact path hands to the rounding: the format's 34 and 3 more,
 // as the multiple-precision path does, so a nonzero remainder below them only
 // needs to be marked (RESIDUE_LT_HALF), never compared with a half.
 #define EXACT_POWER_KEPT_DIGITS 37
 
-static int trimmedWordCount(const uint64_t *words, int count) {
+static int trimmedU64Count(const uint64_t *words, int count) {
     while (count > 0 && words[count - 1] == 0) {
         count--;
     }
     return count;
 }
 
-static int wordStringBitLength(const uint64_t *words, int count) {
+static int u64StringBitLength(const uint64_t *words, int count) {
     return (count == 0) ? 0 : 64 * (count - 1) + bitLen_u64(words[count - 1]);
 }
 
-// multiplyWordStrings sets product (room for aCount + bCount words) to a * b and
+// multiplyU64Strings sets product (room for aCount + bCount words) to a * b and
 // returns its word count without leading zero words.
-static int multiplyWordStrings(uint64_t *product, const uint64_t *a, int aCount, const uint64_t *b,
+static int multiplyU64Strings(uint64_t *product, const uint64_t *a, int aCount, const uint64_t *b,
                                int bCount) {
     memset(product, 0, (size_t)(aCount + bCount) * sizeof(uint64_t));
     for (int i = 0; i < aCount; i++) {
@@ -63,12 +63,12 @@ static int multiplyWordStrings(uint64_t *product, const uint64_t *a, int aCount,
         }
         product[i + bCount] = carry;
     }
-    return trimmedWordCount(product, aCount + bCount);
+    return trimmedU64Count(product, aCount + bCount);
 }
 
-// multiplyWordStringBySmall multiplies words (count words, room for one more)
+// multiplyU64StringBySmall multiplies words (count words, room for one more)
 // by factor in place and returns the new count.
-static int multiplyWordStringBySmall(uint64_t *words, int count, uint64_t factor) {
+static int multiplyU64StringBySmall(uint64_t *words, int count, uint64_t factor) {
     uint64_t carry = 0;
     for (int i = 0; i < count; i++) {
         uint64_t low, carryLo;
@@ -77,42 +77,42 @@ static int multiplyWordStringBySmall(uint64_t *words, int count, uint64_t factor
         carry = high + carryLo;
     }
     words[count] = carry;
-    return trimmedWordCount(words, count + 1);
+    return trimmedU64Count(words, count + 1);
 }
 
-// powerOfTenWords sets words (room for WORD_STRING_MAX_WORDS) to 10^digits and
+// powerOfTenU64String sets words (room for U64_STRING_MAX_COUNT) to 10^digits and
 // returns its word count.
-static int powerOfTenWords(uint64_t *words, int digits) {
+static int powerOfTenU64String(uint64_t *words, int digits) {
     words[0] = 1;
     int count = 1;
     for (; digits >= 19; digits -= 19) {
-        count = multiplyWordStringBySmall(words, count, pow10_64(19));
+        count = multiplyU64StringBySmall(words, count, pow10_64(19));
     }
     if (digits > 0) {
-        count = multiplyWordStringBySmall(words, count, pow10_64(digits));
+        count = multiplyU64StringBySmall(words, count, pow10_64(digits));
     }
     return count;
 }
 
-// exactCoefficientPower sets power (room for 2 * EXACT_POWER_MAX_WORDS words)
+// exactCoefficientPower sets power (room for 2 * EXACT_POWER_MAX_U64_COUNT words)
 // to coefficient^count, by squaring and multiplying, and returns its word count.
 // The caller has checked that the power fits in EXACT_POWER_MAX_BITS.
-static int exactCoefficientPower(uint64_t *power, const uint64_t coefficient[2], int coefficientWords,
+static int exactCoefficientPower(uint64_t *power, const uint64_t coefficient[2], int coefficientU64Count,
                                  uint64_t count) {
-    uint64_t first[2 * EXACT_POWER_MAX_WORDS], second[2 * EXACT_POWER_MAX_WORDS];
+    uint64_t first[2 * EXACT_POWER_MAX_U64_COUNT], second[2 * EXACT_POWER_MAX_U64_COUNT];
     uint64_t *current = first, *next = second;
-    memcpy(current, coefficient, (size_t)coefficientWords * sizeof(uint64_t));
-    int currentWords = coefficientWords;
+    memcpy(current, coefficient, (size_t)coefficientU64Count * sizeof(uint64_t));
+    int currentU64Count = coefficientU64Count;
     for (int bit = bitLen_u64(count) - 2; bit >= 0; bit--) {
-        currentWords = multiplyWordStrings(next, current, currentWords, current, currentWords);
+        currentU64Count = multiplyU64Strings(next, current, currentU64Count, current, currentU64Count);
         uint64_t *swap = current; current = next; next = swap;
         if (((count >> bit) & 1) != 0) {
-            currentWords = multiplyWordStrings(next, current, currentWords, coefficient, coefficientWords);
+            currentU64Count = multiplyU64Strings(next, current, currentU64Count, coefficient, coefficientU64Count);
             swap = current; current = next; next = swap;
         }
     }
-    memcpy(power, current, (size_t)currentWords * sizeof(uint64_t));
-    return currentWords;
+    memcpy(power, current, (size_t)currentU64Count * sizeof(uint64_t));
+    return currentU64Count;
 }
 
 // decimalDigitsAtMost returns a lower bound on the number of decimal digits of a
@@ -140,19 +140,19 @@ static bool pownByExactPower(D128 x, int n, Round rounding, Context *ctxnull, D1
         coefficient[1] = high;
         exponent++;
     }
-    int coefficientWords = (coefficient[1] != 0) ? 2 : 1;
+    int coefficientU64Count = (coefficient[1] != 0) ? 2 : 1;
     uint64_t count = (n < 0) ? (uint64_t)(-(int64_t)n) : (uint64_t)n;
-    int coefficientBits = wordStringBitLength(coefficient, coefficientWords);
+    int coefficientBits = u64StringBitLength(coefficient, coefficientU64Count);
     if ((uint64_t)coefficientBits * count > EXACT_POWER_MAX_BITS) {
         return false;
     }
     bool negative = d128_signFlag(x) && (n & 1) != 0;
-    uint64_t power[2 * EXACT_POWER_MAX_WORDS + 1];
-    int powerWords = exactCoefficientPower(power, coefficient, coefficientWords, count);
-    int powerBits = wordStringBitLength(power, powerWords);
+    uint64_t power[2 * EXACT_POWER_MAX_U64_COUNT + 1];
+    int powerU64Count = exactCoefficientPower(power, coefficient, coefficientU64Count, count);
+    int powerBits = u64StringBitLength(power, powerU64Count);
     int64_t powerExponent = (int64_t)exponent * (int64_t)count;
     bool remainderNonzero = false;
-    uint64_t kept[WORD_STRING_MAX_WORDS];
+    uint64_t kept[U64_STRING_MAX_COUNT];
     int64_t keptExponent;
     if (n > 0) {
         if (powerBits <= 126) {
@@ -160,17 +160,17 @@ static bool pownByExactPower(D128 x, int n, Round rounding, Context *ctxnull, D1
         }
         // Drop all but the first 37 or 38 digits: power / 10^dropped.
         int dropped = decimalDigitsAtMost(powerBits) - EXACT_POWER_KEPT_DIGITS;
-        uint64_t tenToDropped[WORD_STRING_MAX_WORDS];
-        int tenWords = powerOfTenWords(tenToDropped, dropped);
-        remainderNonzero = divideWordStrings(kept, power, powerWords, tenToDropped, tenWords);
+        uint64_t tenToDropped[U64_STRING_MAX_COUNT];
+        int tenU64Count = powerOfTenU64String(tenToDropped, dropped);
+        remainderNonzero = divideU64Strings(kept, power, powerU64Count, tenToDropped, tenU64Count);
         keptExponent = powerExponent + dropped;
     } else {
         // 1 / (power * 10^powerExponent) = (10^scale / power) * 10^(-scale - powerExponent),
         // with scale such that the quotient has 36 or 37 digits.
         int scale = decimalDigitsAtMost(powerBits) + EXACT_POWER_KEPT_DIGITS - 1;
-        uint64_t tenToScale[WORD_STRING_MAX_WORDS];
-        int tenWords = powerOfTenWords(tenToScale, scale);
-        remainderNonzero = divideWordStrings(kept, tenToScale, tenWords, power, powerWords);
+        uint64_t tenToScale[U64_STRING_MAX_COUNT];
+        int tenU64Count = powerOfTenU64String(tenToScale, scale);
+        remainderNonzero = divideU64Strings(kept, tenToScale, tenU64Count, power, powerU64Count);
         keptExponent = -(int64_t)scale - powerExponent;
     }
     if (!remainderNonzero) {

@@ -49,15 +49,15 @@ typedef struct {
     bool sticky;
 } UnroundedResult;
 
-// The most words divideWordStrings takes in its dividend or its divisor.
-#define WORD_STRING_MAX_WORDS 24
+// The most words divideU64Strings takes in its dividend or its divisor.
+#define U64_STRING_MAX_COUNT 24
 
-// divideWordStrings sets quotient to floor(dividend / divisor), where both are
+// divideU64Strings sets quotient to floor(dividend / divisor), where both are
 // unsigned integers stored as words, least significant first, and returns
 // whether the remainder is nonzero. divisor's top word is not zero, divisorCount
-// <= dividendCount <= WORD_STRING_MAX_WORDS, and quotient has room for
+// <= dividendCount <= U64_STRING_MAX_COUNT, and quotient has room for
 // dividendCount - divisorCount + 2 words, the top ones zero.
-bool divideWordStrings(uint64_t *quotient, const uint64_t *dividend, int dividendCount,
+bool divideU64Strings(uint64_t *quotient, const uint64_t *dividend, int dividendCount,
                        const uint64_t *divisor, int divisorCount);
 
 // pown(x, n) = x^n for decimal128 (Go's pownDec): x is the unpacked operand,
