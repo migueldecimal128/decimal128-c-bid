@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // div1e1_q128res_128_magic: x / 10 with the residue of the discarded digit.
 

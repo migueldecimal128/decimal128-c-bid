@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // Fixed-point constants of the trigonometric functions (FixedPointTrig.c), least
 // significant word first, 192 fraction bits, rounded to nearest: written by

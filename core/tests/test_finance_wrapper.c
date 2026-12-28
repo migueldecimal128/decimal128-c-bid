@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // Exercises the public finance API through the umbrella header. Same checks as
 // the core test_finance.c, but through decimal128.h, confirming the public

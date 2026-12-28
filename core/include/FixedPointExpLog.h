@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 #ifndef FIXED_POINT_EXP_LOG_H
 #define FIXED_POINT_EXP_LOG_H

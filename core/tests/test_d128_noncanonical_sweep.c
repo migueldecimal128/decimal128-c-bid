@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // Non-canonical operands, swept (D8, c-bid-migration-workorder.md; csharp-bid's
 // NonCanonicalSweepTests). For every operation f and every non-canonical pattern m,

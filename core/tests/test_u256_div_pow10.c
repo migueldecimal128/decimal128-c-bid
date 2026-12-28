@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // div_256_pow10_q128res: a 256-bit dividend over 10^pow10 to a <=128-bit
 // quotient and the residue of the discarded digits.

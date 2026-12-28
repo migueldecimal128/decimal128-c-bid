@@ -1,3 +1,4 @@
+# SPDX-FileCopyrightText: 2026 MiguelDecimal128
 # SPDX-License-Identifier: MIT
 
 # The primitive arithmetic layer. Bodies use the unsigned __int128 extension

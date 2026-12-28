@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // strip_s128sc_128: trailing decimal zeros removed up to a cap, with the count.
 

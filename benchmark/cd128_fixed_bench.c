@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // Full FIXED-OPERAND microbenchmark for the decimal128-c core — the cross-port
 // `thru*` arm.

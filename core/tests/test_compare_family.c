@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // Exercises the composite quiet predicates and the signaling predicate family
 // (which raise invalidOperation on any NaN operand).

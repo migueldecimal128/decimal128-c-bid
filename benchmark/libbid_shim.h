@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 #ifndef DECIMAL128C_BENCH_LIBBID_SHIM_H
 #define DECIMAL128C_BENCH_LIBBID_SHIM_H

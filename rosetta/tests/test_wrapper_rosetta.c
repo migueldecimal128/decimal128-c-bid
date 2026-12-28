@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // Rosetta — the public-API (wrapper) runner (RosettaHarnessAlignmentWorkOrder.md): the same
 // corpora and files as the core runner, minus this port's wrapper exclusions,

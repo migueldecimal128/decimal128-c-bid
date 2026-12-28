@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // 256 / 64 divide with remainder: a table over every divisor class, a GMP
 // cross-check across all branches, and the division-by-zero trap.

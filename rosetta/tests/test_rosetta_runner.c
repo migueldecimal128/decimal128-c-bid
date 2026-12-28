@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // Rosetta — the core runner (RosettaHarnessAlignmentWorkOrder.md). One ctest per
 // source, one per native file (native.index minus native.exclude,

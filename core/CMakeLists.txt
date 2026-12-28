@@ -1,3 +1,4 @@
+# SPDX-FileCopyrightText: 2026 MiguelDecimal128
 # SPDX-License-Identifier: MIT
 
 # The core decimal128 layer (XPlatformCoreArchitecture). Value-return structs,

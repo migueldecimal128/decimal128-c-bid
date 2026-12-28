@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // Vector test for divPow10_q128res_256_recipmul: quotient and residue of
 // x / 10^k against an exact GMP oracle, over boundary vectors and a

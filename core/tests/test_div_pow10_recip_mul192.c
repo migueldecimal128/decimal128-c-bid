@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // Vector test for divPow10_q128res_192_recipmul (DivPow10RecipMul192WorkOrder.md).
 //

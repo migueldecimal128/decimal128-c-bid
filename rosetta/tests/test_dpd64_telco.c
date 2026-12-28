@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 //
 // Decimal64 (DPD) decode oracle. Validates d128_from_dpd64 against the Cowlishaw

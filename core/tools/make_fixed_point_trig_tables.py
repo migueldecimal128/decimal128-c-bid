@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 MiguelDecimal128
 # SPDX-License-Identifier: MIT
 """Writes core/include/FixedPointTrigTables.h: the fixed-point constants of the
 trigonometric functions (FixedPointTrig.c), from python-flint 0.9.0 (Arb ball
@@ -42,7 +43,7 @@ def floor_words(v, frac_bits, n):
 
 
 pi = flint.arb.pi()
-print("// SPDX-License-Identifier: MIT")
+print("// SPDX-FileCopyrightText: 2026 MiguelDecimal128\n// SPDX-License-Identifier: MIT")
 print("// Fixed-point constants of the trigonometric functions (FixedPointTrig.c), least")
 print("// significant word first, 192 fraction bits, rounded to nearest: written by")
 print("// core/tools/make_fixed_point_trig_tables.py (python-flint 0.9.0, 640 bits).")

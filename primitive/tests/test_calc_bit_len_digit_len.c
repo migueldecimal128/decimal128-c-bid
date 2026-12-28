@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // bitLen / digitLen for 128 and 256 bits: fixed cases, the power-of-ten
 // boundary sweeps, random sweeps, and a GMP cross-check.

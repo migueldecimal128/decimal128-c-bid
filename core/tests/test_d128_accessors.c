@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // The D128 layout accessors and layout names (D128.h): rawLo64/rawHi64, coeffLo64,
 // coeffHiBits, qExpFinite, hi64QExp, the sae family (isSpecialTerm, isSpecial,

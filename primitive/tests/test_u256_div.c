@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // u256DivRem128: 256 / 128 with the 128-bit remainder, over a table of
 // divisor/dividend shapes and a random sweep (round-trip oracle).

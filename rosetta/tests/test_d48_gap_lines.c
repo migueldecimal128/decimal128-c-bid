@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // D48 gap lines (D48CWorkOrder.md Phase 4 gate; Swift TestD48GapLines).
 // The D48 files in resources/rosetta/native comment out each line the D48

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // Exercises d128_hash64 and the canonical hash key it is built on: values equal
 // under d128_isEqual hash equal (cohort members, both zeros), every NaN hashes

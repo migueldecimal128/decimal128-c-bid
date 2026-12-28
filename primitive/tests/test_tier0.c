@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // Tier-0 conformance (PrimitiveLayer.md Section 3.2). The cases deliberately
 // exercise the sign boundary, where the unsigned contract diverges from a

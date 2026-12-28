@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // The wide-precision kernel in BN-word binary floating point: simple and slow, for what the
 // fixed-point paths do not decide. Included by WidePrecisionKernel.c once for each BN (6 and 12),

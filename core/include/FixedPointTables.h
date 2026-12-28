@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // Fixed-point constants for exp and ln, least significant word first. Copied from
 // decimal128-c-libbid 7180e91 (src/bid_fixed_tables.h, written by its make_fixed_tables.py).

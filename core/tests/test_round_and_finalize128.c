@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // finalize_128: rounding, precision truncation, rollover, clamping, overflow
 // and underflow of a sign / qExp / 128-bit coefficient / residue, rendered in

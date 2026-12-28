@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // Rosetta — proof that the native dialect runs through the same dispatch +
 // reconcile core as the three corpora: a handful of arithmetic and predicate

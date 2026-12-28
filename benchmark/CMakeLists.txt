@@ -1,3 +1,4 @@
+# SPDX-FileCopyrightText: 2026 MiguelDecimal128
 # SPDX-License-Identifier: MIT
 # libbid vs decimal128-c benchmark. OFF by default; enable with
 #   cmake -B build -DDECIMAL128C_BENCH=ON -DLIBBID_A=/path/to/libbid.a

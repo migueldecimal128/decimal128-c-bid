@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // U256 mul conformance (PrimitiveLayer.md Section 4.2), cross-checked against
 // GMP; overflowing products must trap (a forked death test per case).

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // finalize_256: the 256-bit coefficient entry (delegation to the 128-bit path
 // when hi == 0, truncation of 39+ digit coefficients), rendered in the

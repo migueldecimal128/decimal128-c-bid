@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 MiguelDecimal128
+# SPDX-License-Identifier: MIT
+
 # Standalone telco benchmark (Cowlishaw). Input comes from the decimal128-resources
 # submodule at the repo root, located via the CMake-injected TELCO_RESOURCES_DIR.
 add_executable(telco_d128 telco_d128.c)

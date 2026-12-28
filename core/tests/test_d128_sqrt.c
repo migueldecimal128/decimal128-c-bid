@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // d128_sqrt — IEEE 754-2019 §5.4.1 squareRoot.
 //

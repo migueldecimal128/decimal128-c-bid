@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // U128 vocabulary conformance (PrimitiveLayer.md Section 5), cross-checked
 // against GMP as the unsigned 128-bit oracle. Operand pairs span the sign

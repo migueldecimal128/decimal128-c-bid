@@ -1,3 +1,4 @@
+# SPDX-FileCopyrightText: 2026 MiguelDecimal128
 # SPDX-License-Identifier: MIT
 # test_native_corpus.c's driver: runs native_corpus_select (NativeCorpus.cmake)
 # in script mode and prints the selection as `RUN:<file;file;...>`. Errors are

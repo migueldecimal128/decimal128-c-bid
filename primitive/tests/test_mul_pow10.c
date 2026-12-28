@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // mulPow10 conformance (PrimitiveLayer.md Section 4.4), cross-checked against
 // GMP. A product that fits 256 bits must be exact; one that does not must trap

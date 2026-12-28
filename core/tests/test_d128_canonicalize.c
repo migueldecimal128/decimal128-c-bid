@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // d128_canonicalized and d128_qExpFinite, the IEEE 754-2019 Section 3.5.2 reading of
 // raw BID128 patterns (csharp-bid's CanonicalizeTests). The identity on canonical

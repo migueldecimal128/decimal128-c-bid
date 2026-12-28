@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // Exercises the public surface end-to-end, through the umbrella header only
 // (decimal128.h) -- this is the API a real consumer sees, sitting on top of the

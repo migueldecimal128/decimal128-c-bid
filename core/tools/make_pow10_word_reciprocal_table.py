@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 MiguelDecimal128
 # SPDX-License-Identifier: MIT
 # Generates the 10^k Moller-Granlund reciprocal table of DivPow10WordReciprocal.h, k in [0, 19]:
 # the normalized divisor 10^k << s (top bit set), the reciprocal floor((2^128 - 1) / d) - 2^64,

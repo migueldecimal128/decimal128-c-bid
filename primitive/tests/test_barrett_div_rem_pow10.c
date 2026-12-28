@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // Barrett divide by 10^pow10 (pow10 1..13): the 256/64 entry over a table and
 // a random round-trip sweep, the 64-bit Barrett step, and the 128-bit divide.

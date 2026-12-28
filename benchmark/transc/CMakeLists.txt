@@ -1,3 +1,4 @@
+# SPDX-FileCopyrightText: 2026 MiguelDecimal128
 # SPDX-License-Identifier: MIT
 # Transcendental microbenchmark (D48CWorkOrder.md C-7). Inputs come from the
 # decimal128-resources submodule (d48/bench_pool.txt), located via the
