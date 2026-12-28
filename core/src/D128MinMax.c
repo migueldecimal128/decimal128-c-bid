@@ -2,7 +2,7 @@
 #include "D128MinMax.h"
 
 #include "D128ArithCompare.h" // cmpMagFnzFnz
-#include "D128TotalOrder.h"   // d128_compareTotal
+#include "D128TotalOrder.h"   // d128_cmpTotal
 #include "Flags.h"
 #include "Verify.h"
 
@@ -23,8 +23,8 @@ static D128 minMaxImpl(D128 x, D128 y, int op);
 static D128 minMaxNonNaN(D128 x, D128 y, int op);
 static D128 minMaxNaN(D128 x, D128 y, int op);
 static D128 propagateNAN(D128 x, D128 y);
-static int compareNumericSigned(D128 x, D128 y);
-static int compareNumericMagnitude(D128 x, D128 y);
+static int cmpNumericSigned(D128 x, D128 y);
+static int cmpNumericMagnitude(D128 x, D128 y);
 
 D128 d128_minimum(D128 x, D128 y) { return minMaxImpl(x, y, MM_minOp); }
 D128 d128_maximum(D128 x, D128 y) { return minMaxImpl(x, y, MM_maxOp); }
@@ -46,12 +46,12 @@ static D128 minMaxImpl(D128 x, D128 y, int op) {
 static D128 minMaxNonNaN(D128 x, D128 y, int op) {
     int cmp;
     if ((op & MM_MAG) != 0) {
-        cmp = compareNumericMagnitude(x, y);
+        cmp = cmpNumericMagnitude(x, y);
     } else {
-        cmp = compareNumericSigned(x, y);
+        cmp = cmpNumericSigned(x, y);
     }
     if (cmp == 0) {
-        cmp = d128_compareTotal(x, y);
+        cmp = d128_cmpTotal(x, y);
     }
     // cmp >= 0 means x >= y. For max pick x; for min pick y.
     bool pickX = (cmp >= 0) == ((op & MM_MAX) != 0);
@@ -63,11 +63,11 @@ static D128 minMaxNaN(D128 x, D128 y, int op) {
     if ((op & MM_NUM) != 0) {
         // numeric: NaN treated as missing operand.
         if (!d128_isNaN(x)) {
-            if (d128_isSignaling(y)) { signalInvalidCompare_quiet(); }
+            if (d128_isSignaling(y)) { signalInvalidCmp754_quiet(); }
             return x;
         }
         if (!d128_isNaN(y)) {
-            if (d128_isSignaling(x)) { signalInvalidCompare_quiet(); }
+            if (d128_isSignaling(x)) { signalInvalidCmp754_quiet(); }
             return y;
         }
         // both NaN: fall through
@@ -85,7 +85,7 @@ static D128 propagateNAN(D128 x, D128 y) {
 
 // Signed numeric compare for min/max. Returns -1/0/1. Assumes no NaN.
 // Treats +0 == -0. Cohort differences yield 0.
-static int compareNumericSigned(D128 x, D128 y) {
+static int cmpNumericSigned(D128 x, D128 y) {
     verify("", !d128_isNaN(x) && !d128_isNaN(y));
     if (d128_bothFinite(x, y)) {
         if (d128_isZero(x) && d128_isZero(y)) { return 0; }
@@ -105,7 +105,7 @@ static int compareNumericSigned(D128 x, D128 y) {
 }
 
 // Unsigned magnitude compare for min/max. Returns -1/0/1. Assumes no NaN.
-static int compareNumericMagnitude(D128 x, D128 y) {
+static int cmpNumericMagnitude(D128 x, D128 y) {
     verify("", !d128_isNaN(x) && !d128_isNaN(y));
     if (d128_isFiniteNonzero(x) && d128_isFiniteNonzero(y)) {
         return cmpMagFnzFnz(x, y);

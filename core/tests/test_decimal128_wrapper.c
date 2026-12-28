@@ -52,7 +52,7 @@ static void test_accumulation(void) {
 }
 
 static int byComparePartial(const void *a, const void *b) {
-    return d128_comparePartial(*(const D128 *)a, *(const D128 *)b) - CMP754_EQ;
+    return d128_cmp754Quiet(*(const D128 *)a, *(const D128 *)b) - CMP754_EQ;
 }
 
 static void test_comparingAndSorting(void) {
@@ -262,40 +262,40 @@ static void test_totalOrderAndCopySign(void) {
 }
 
 static void test_threeWayCompare(void) {
-    CHECK(d128_comparePartial(num(1), num(2)) == CMP754_LT, "1 < 2");
-    CHECK(d128_comparePartial(num(2), num(2)) == CMP754_EQ, "2 == 2");
-    CHECK(d128_comparePartial(num(3), num(2)) == CMP754_GT, "3 > 2");
-    CHECK(d128_comparePartial(qnan(), num(1)) == CMP754_UNORDERED, "NaN unordered");
+    CHECK(d128_cmp754Quiet(num(1), num(2)) == CMP754_LT, "1 < 2");
+    CHECK(d128_cmp754Quiet(num(2), num(2)) == CMP754_EQ, "2 == 2");
+    CHECK(d128_cmp754Quiet(num(3), num(2)) == CMP754_GT, "3 > 2");
+    CHECK(d128_cmp754Quiet(qnan(), num(1)) == CMP754_UNORDERED, "NaN unordered");
     // Cohorts compare numerically equal under the IEEE compare.
-    CHECK(d128_comparePartial(dec("1.0"), dec("1.00")) == CMP754_EQ, "cohorts equal");
+    CHECK(d128_cmp754Quiet(dec("1.0"), dec("1.00")) == CMP754_EQ, "cohorts equal");
 }
 
 static void test_compareSignalsOnNaN(void) {
     // Quiet compare: a *quiet* NaN does not signal; a signaling NaN does.
     NEW_CTX(q, ROUND_TIES_TO_EVEN);
-    (void)d128_comparePartial_ctx(qnan(), num(1), &q);
+    (void)d128_cmp754Quiet_ctx(qnan(), num(1), &q);
     CHECK(noFlags(&q), "quiet NaN signaled");
 
     NEW_CTX(s, ROUND_TIES_TO_EVEN);
-    (void)d128_comparePartial_ctx(snan(), num(1), &s);
+    (void)d128_cmp754Quiet_ctx(snan(), num(1), &s);
     CHECK(context_isSet(&s, EXC754_INVALID_OPERATION), "sNaN did not signal");
 
     // Signaling compare: even a quiet NaN signals.
     NEW_CTX(sig, ROUND_TIES_TO_EVEN);
-    int r = d128_comparePartialSignaling_ctx(qnan(), num(1), &sig);
+    int r = d128_cmp754Signaling_ctx(qnan(), num(1), &sig);
     CHECK(r == CMP754_UNORDERED, "unordered");
     CHECK(context_isSet(&sig, EXC754_INVALID_OPERATION), "signaling compare did not signal");
 }
 
 static void test_totalOrderingThreeWay(void) {
     // memcmp-style: negative / 0 / positive.
-    CHECK(d128_compareTotal(num(1), num(2)) < 0, "1 < 2");
-    CHECK(d128_compareTotal(num(2), num(2)) == 0, "2 == 2");
+    CHECK(d128_cmpTotal(num(1), num(2)) < 0, "1 < 2");
+    CHECK(d128_cmpTotal(num(2), num(2)) == 0, "2 == 2");
     // Distinct cohorts are NOT equal under total order (it never returns
     // unordered, and it distinguishes 1.0 from 1.00).
-    CHECK(d128_compareTotal(dec("1.0"), dec("1.00")) != 0, "cohorts distinct");
+    CHECK(d128_cmpTotal(dec("1.0"), dec("1.00")) != 0, "cohorts distinct");
     // Magnitude total order ignores sign.
-    CHECK(d128_compareTotalMag(num(-5), num(5)) == 0, "magnitude");
+    CHECK(d128_cmpTotalMag(num(-5), num(5)) == 0, "magnitude");
 }
 
 static void test_ieeePredicates(void) {

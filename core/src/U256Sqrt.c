@@ -19,7 +19,7 @@ static U256 sqrU(U256 x);
 static U256 addU(U256 x, U256 y);
 static U256 subU(U256 x, U256 y);
 static U256 shr1U(U256 x);
-static int cmpU(U256 a, U256 b);
+static int cmpUnsigned256(U256 a, U256 b);
 static U256 u256_zero(void);
 static U256 u256_one(void);
 static U256 divU(U256 R, U256 x);
@@ -37,9 +37,9 @@ SqrtFloor sqrtFloorScaled(U128 coeff, int qExp, int digitLen) {
     // rem == 0 -> exact; rem <= s -> below half; else above half. A HALF tie is
     // impossible (rem is an integer, the half-point is at s+1/4).
     Residue residue;
-    if (cmpU(rem, u256_zero()) == 0) {
+    if (cmpUnsigned256(rem, u256_zero()) == 0) {
         residue = RESIDUE_EXACT;
-    } else if (cmpU(rem, s) <= 0) {
+    } else if (cmpUnsigned256(rem, s) <= 0) {
         residue = RESIDUE_LT_HALF;
     } else {
         residue = RESIDUE_GT_HALF;
@@ -56,19 +56,19 @@ U256 isqrtFloor(U256 r) {
     U128 seedLo = u128FromDouble(sqrt(u256ToFloorDouble(r)));
     U256 seed = {.dw0 = seedLo.dw0, .dw1 = seedLo.dw1, .dw2 = 0, .dw3 = 0};
     U256 one = u256_one();
-    U256 x = (cmpU(seed, one) < 0) ? one : seed;
+    U256 x = (cmpUnsigned256(seed, one) < 0) ? one : seed;
     x = shr1U(addU(x, divU(r, x))); // now x >= floor(sqrt(R))
     while (1) {
         U256 y = shr1U(addU(x, divU(r, x)));
-        if (cmpU(y, x) >= 0) {
+        if (cmpUnsigned256(y, x) >= 0) {
             break;
         }
         x = y;
     }
-    while (cmpU(sqrU(x), r) > 0) {
+    while (cmpUnsigned256(sqrU(x), r) > 0) {
         x = subU(x, one);
     }
-    while (cmpU(sqrU(addU(x, one)), r) <= 0) {
+    while (cmpUnsigned256(sqrU(addU(x, one)), r) <= 0) {
         x = addU(x, one);
     }
     return x;
@@ -86,7 +86,7 @@ static U256 subU(U256 x, U256 y) {
 static U256 shr1U(U256 x) {
     return shr1_256_256(x.dw0, x.dw1, x.dw2, x.dw3);
 }
-static int cmpU(U256 a, U256 b) {
+static int cmpUnsigned256(U256 a, U256 b) {
     return cmp_int_256x256(a.dw0, a.dw1, a.dw2, a.dw3, b.dw0, b.dw1, b.dw2, b.dw3);
 }
 static U256 u256_zero(void) {

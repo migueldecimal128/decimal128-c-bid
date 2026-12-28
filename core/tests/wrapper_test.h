@@ -38,7 +38,7 @@ static inline D128 qnan(void) { return d128_nan_64x64(false, false, 0, 0); }
 static inline D128 snan(void) { return d128_nan_64x64(false, true, 0, 0); }
 
 // IEEE equality (comparePartial == EQ): +0 == -0, NaN != NaN.
-static inline bool eq(D128 a, D128 b) { return d128_comparePartial(a, b) == CMP754_EQ; }
+static inline bool eq(D128 a, D128 b) { return d128_cmp754Quiet(a, b) == CMP754_EQ; }
 
 // Render x in a style into a rotating static buffer.
 static inline const char *str(D128 x, int style) {

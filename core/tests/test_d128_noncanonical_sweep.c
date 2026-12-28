@@ -198,14 +198,14 @@ static void test_predicatesAndScalars(void) {
         CHECK(d128_isCanonical(mc), "mutant %d: canonicalized is not canonical", i);
         for (size_t j = 0; j < N_PARTNERS; j++) {
             D128 p = dec(PARTNERS[j]);
-            CHECK(d128_comparePartial(mc, p) == d128_comparePartial(m, p), "comparePartial(m, p) mutant %d", i);
-            CHECK(d128_comparePartial(p, mc) == d128_comparePartial(p, m), "comparePartial(p, m) mutant %d", i);
-            CHECK(d128_compareTotal(mc, p) == d128_compareTotal(m, p), "compareTotal(m, p) mutant %d", i);
-            CHECK(d128_compareTotal(p, mc) == d128_compareTotal(p, m), "compareTotal(p, m) mutant %d", i);
+            CHECK(d128_cmp754Quiet(mc, p) == d128_cmp754Quiet(m, p), "comparePartial(m, p) mutant %d", i);
+            CHECK(d128_cmp754Quiet(p, mc) == d128_cmp754Quiet(p, m), "comparePartial(p, m) mutant %d", i);
+            CHECK(d128_cmpTotal(mc, p) == d128_cmpTotal(m, p), "compareTotal(m, p) mutant %d", i);
+            CHECK(d128_cmpTotal(p, mc) == d128_cmpTotal(p, m), "compareTotal(p, m) mutant %d", i);
             CHECK(d128_isSameQuantum(mc, p) == d128_isSameQuantum(m, p), "isSameQuantum mutant %d", i);
         }
         for (int j = 0; j < nMutants; j++) {
-            CHECK(d128_compareTotal(mc, d128_canonicalized(mutants[j])) == d128_compareTotal(m, mutants[j]),
+            CHECK(d128_cmpTotal(mc, d128_canonicalized(mutants[j])) == d128_cmpTotal(m, mutants[j]),
                   "compareTotal(m, m2) mutant %d", i);
         }
         CHECK(strcmp(fmt(mc, FORMAT_AUTO), fmt(m, FORMAT_AUTO)) == 0, "format auto mutant %d", i);

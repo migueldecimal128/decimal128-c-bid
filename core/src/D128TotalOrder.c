@@ -7,18 +7,18 @@
 #include "U128Arith.h"        // cmp_int_128x128
 #include "Verify.h"
 
-static int compareTotalMagNonNaN(D128 x, D128 y);
-static int compareTotalMagFnzFnz(D128 x, D128 y);
-static int compareTotalMagNaN(D128 x, D128 y, bool xNaN, bool yNaN);
+static int cmpTotalMagNotNaN(D128 x, D128 y);
+static int cmpTotalMagFnzFnz(D128 x, D128 y);
+static int cmpTotalMagNaN(D128 x, D128 y, bool xNaN, bool yNaN);
 static int cmpInt(int a, int b);
 static int negateForSign(int cmp, int signMask);
 
-bool d128_isTotallyOrdered(D128 x, D128 other) { return d128_compareTotal(x, other) <= 0; }
+bool d128_isTotallyOrdered(D128 x, D128 other) { return d128_cmpTotal(x, other) <= 0; }
 
-bool d128_isTotallyOrderedMag(D128 x, D128 other) { return d128_compareTotalMag(x, other) <= 0; }
+bool d128_isTotallyOrderedMag(D128 x, D128 other) { return d128_cmpTotalMag(x, other) <= 0; }
 
-int d128_compareTotal(D128 x, D128 y) {
-    D128_CANONICAL_ENTRY2(x, y, d128_compareTotal(x, y), D128_SPECIALS_IN_BODY);
+int d128_cmpTotal(D128 x, D128 y) {
+    D128_CANONICAL_ENTRY2(x, y, d128_cmpTotal(x, y), D128_SPECIALS_IN_BODY);
     int xSignMask = d128_signMask(x); // 0 or -1
     int ySignMask = d128_signMask(y);
     if (xSignMask != ySignMask) {
@@ -26,23 +26,23 @@ int d128_compareTotal(D128 x, D128 y) {
         // x non-negative, y negative -> y first (+1)
         return (xSignMask << 1) + 1;
     }
-    int cmpMag = d128_compareTotalMag(x, y);
+    int cmpMag = d128_cmpTotalMag(x, y);
     return negateForSign(cmpMag, xSignMask);
 }
 
-int d128_compareTotalMag(D128 x, D128 y) {
-    D128_CANONICAL_ENTRY2(x, y, d128_compareTotalMag(x, y), D128_SPECIALS_IN_BODY);
+int d128_cmpTotalMag(D128 x, D128 y) {
+    D128_CANONICAL_ENTRY2(x, y, d128_cmpTotalMag(x, y), D128_SPECIALS_IN_BODY);
     bool xNaN = d128_isNaN(x);
     bool yNaN = d128_isNaN(y);
     if (!xNaN && !yNaN) {
-        return compareTotalMagNonNaN(x, y);
+        return cmpTotalMagNotNaN(x, y);
     }
-    return compareTotalMagNaN(x, y, xNaN, yNaN);
+    return cmpTotalMagNaN(x, y, xNaN, yNaN);
 }
 
-static int compareTotalMagNonNaN(D128 x, D128 y) {
+static int cmpTotalMagNotNaN(D128 x, D128 y) {
     if (d128_isFiniteNonzero(x) && d128_isFiniteNonzero(y)) {
-        return compareTotalMagFnzFnz(x, y);
+        return cmpTotalMagFnzFnz(x, y);
     }
     if (d128_isInfinite(x)) {
         return (d128_isInfinite(y)) ? 0 : 1;
@@ -57,7 +57,7 @@ static int compareTotalMagNonNaN(D128 x, D128 y) {
     return cmpInt(d128_qExp(x), d128_qExp(y));
 }
 
-static int compareTotalMagFnzFnz(D128 x, D128 y) {
+static int cmpTotalMagFnzFnz(D128 x, D128 y) {
     int cmpMag = cmpMagFnzFnz(x, y);
     int cmpExp = cmpInt(d128_qExp(x), d128_qExp(y));
     // Equal magnitudes (same cohort) tie-break on exponent. Mask = -1 iff
@@ -66,7 +66,7 @@ static int compareTotalMagFnzFnz(D128 x, D128 y) {
     return (int)((int64_t)cmpMag | ((int64_t)cmpExp & mask));
 }
 
-static int compareTotalMagNaN(D128 x, D128 y, bool xNaN, bool yNaN) {
+static int cmpTotalMagNaN(D128 x, D128 y, bool xNaN, bool yNaN) {
     verify("", xNaN || yNaN);
     if (!xNaN) { return -1; } // non-NaN < NaN in magnitude
     if (!yNaN) { return 1; }

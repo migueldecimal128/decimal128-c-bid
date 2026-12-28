@@ -430,8 +430,8 @@ static void shiftWordsLeft(uint64_t *r, const uint64_t *w, int l, unsigned s) {
     }
 }
 
-// compareMagnitudes is Go's mpCmpAbs.
-static int compareMagnitudes(MultiWordFloat x, MultiWordFloat y) {
+// cmpMagnitudes is Go's mpCmpAbs.
+static int cmpMagnitudes(MultiWordFloat x, MultiWordFloat y) {
     if (x.wordCount == 0 && y.wordCount == 0) {
         return 0;
     }
@@ -480,7 +480,7 @@ static MultiWordFloat addFloats(WordArena *a, int n, MultiWordFloat x, MultiWord
         return normalizeInArena(a, n, x.words, x.wordCount, x.binaryExponent, x.negative);
     }
     bool sub = x.negative != y.negative;
-    if (sub && compareMagnitudes(x, y) < 0) {
+    if (sub && cmpMagnitudes(x, y) < 0) {
         MultiWordFloat t = x;
         x = y;
         y = t;
@@ -675,8 +675,8 @@ static UnsignedInt128 powerOfTen128(int k) {
     return makeUnsigned128(hi, lo);
 }
 
-// compareUnsigned128 is Go's cmpU.
-static int compareUnsigned128(UnsignedInt128 a, UnsignedInt128 b) {
+// cmpUnsigned128 is Go's cmpUnsigned256.
+static int cmpUnsigned128(UnsignedInt128 a, UnsignedInt128 b) {
     if (a.hi != b.hi) {
         return (a.hi < b.hi) ? -1 : 1;
     }
@@ -742,7 +742,7 @@ static int bitLengthUnsigned128(UnsignedInt128 a) {
 // decimalDigitCount128 (Go's digitsU) returns the number of decimal digits of a, and 0 for zero.
 static int decimalDigitCount128(UnsignedInt128 a) {
     int d = bitLengthUnsigned128(a) * 1233 >> 12;
-    if (d < 39 && compareUnsigned128(a, powerOfTen128(d)) >= 0) {
+    if (d < 39 && cmpUnsigned128(a, powerOfTen128(d)) >= 0) {
         d++;
     }
     return d;
@@ -923,7 +923,7 @@ static bool onePlusOperand(UnpackedDecimal x, UnsignedInt128 *cOut, int *eOut) {
         }
         bool fits;
         UnsignedInt128 v = multiplyUnsigned128(c, powerOfTen128(e), &fits);
-        if (!fits || compareUnsigned128(v, powerOfTen128(38)) >= 0) {
+        if (!fits || cmpUnsigned128(v, powerOfTen128(38)) >= 0) {
             return false;
         }
         v = addUnsigned128(v, makeUnsigned128(0, 1));
@@ -931,7 +931,7 @@ static bool onePlusOperand(UnpackedDecimal x, UnsignedInt128 *cOut, int *eOut) {
         v = stripTrailingZeros128(v, &n);
         *cOut = v;
         *eOut = n;
-        return compareUnsigned128(v, powerOfTen128(38)) < 0;
+        return cmpUnsigned128(v, powerOfTen128(38)) < 0;
     }
     if (-e > 37) {
         return false;
@@ -1260,7 +1260,7 @@ static UnsignedInt128 multiplyWordsTo128(uint64_t a, uint64_t b) {
 static MultiWordFloat naturalLog(WordArena *a, int n, UnsignedInt128 c, int e) {
     int d = decimalDigitCount128(c) - 1;
     UnsignedInt128 p = powerOfTen128(d);
-    if (compareUnsigned128(c, addUnsigned128(p, addUnsigned128(p, p))) >= 0) {
+    if (cmpUnsigned128(c, addUnsigned128(p, addUnsigned128(p, p))) >= 0) {
         d++;
     }
     p = powerOfTen128(d);
@@ -1268,9 +1268,9 @@ static MultiWordFloat naturalLog(WordArena *a, int n, UnsignedInt128 c, int e) {
     int m0 = arenaCurrentMark(a);
     uint64_t tc = floatFromUnsigned128(a, 1, c.hi, c.lo).words[0];
     uint64_t tp = floatFromUnsigned128(a, 1, p.hi, p.lo).words[0];
-    if (compareUnsigned128(multiplyWordsTo128(tc, 70), multiplyWordsTo128(tp, 99)) >= 0) {
+    if (cmpUnsigned128(multiplyWordsTo128(tc, 70), multiplyWordsTo128(tp, 99)) >= 0) {
         b++;
-    } else if (compareUnsigned128(multiplyWordsTo128(tc, 99), multiplyWordsTo128(tp, 70)) < 0) {
+    } else if (cmpUnsigned128(multiplyWordsTo128(tc, 99), multiplyWordsTo128(tp, 70)) < 0) {
         b--;
     }
     MultiWordFloat num = floatFromUnsigned128(a, n, c.hi, c.lo), den = floatFromUnsigned128(a, n, p.hi, p.lo);
@@ -1452,9 +1452,9 @@ static bool leadingDecimalDigits(WordArena *a, int n, MultiWordFloat v, int k, U
         arenaReleaseToMark(a, m);
         *c = makeUnsigned128(hi, lo);
         *qOut = q;
-        if (!fits || compareUnsigned128(*c, powerOfTen128(k)) >= 0) {
+        if (!fits || cmpUnsigned128(*c, powerOfTen128(k)) >= 0) {
             q++;
-        } else if (compareUnsigned128(*c, powerOfTen128(k - 1)) < 0) {
+        } else if (cmpUnsigned128(*c, powerOfTen128(k - 1)) < 0) {
             q--;
         } else {
             return !near;
@@ -1868,14 +1868,14 @@ static bool rootUnsigned128(UnsignedInt128 a, unsigned n, UnsignedInt128 *root) 
         }
         bool ok;
         UnsignedInt128 p = powerUnsigned128(t, n, &ok);
-        if (ok && compareUnsigned128(p, a) <= 0) {
+        if (ok && cmpUnsigned128(p, a) <= 0) {
             u = t;
         }
     }
     bool ok;
     UnsignedInt128 p = powerUnsigned128(u, n, &ok);
     *root = u;
-    return ok && compareUnsigned128(p, a) == 0;
+    return ok && cmpUnsigned128(p, a) == 0;
 }
 
 // divideUnsigned128ByPowerOfTen (Go's divPow10U) returns a / 10^k truncated, for k in [0, 38], and
@@ -1965,7 +1965,7 @@ static bool powerOfTwoExponent(UnsignedInt128 c, int e, int *k) {
     if (e < 0 && -e <= 55) { // 2^e = 5^-e * 10^e
         bool ok;
         UnsignedInt128 p = powerUnsigned128(makeUnsigned128(0, 5), (unsigned)-e, &ok);
-        if (ok && compareUnsigned128(p, c) == 0) {
+        if (ok && cmpUnsigned128(p, c) == 0) {
             *k = e;
             return true;
         }
@@ -2004,7 +2004,7 @@ UnroundedResult multiPrecisionLogOnePlus128(UnpackedDecimal x, int base) {
         } else if (eb < 0 && -eb <= 55) {
             bool ok;
             UnsignedInt128 p = powerUnsigned128(makeUnsigned128(0, 5), (unsigned)-eb, &ok);
-            exact = ok && compareUnsigned128(p, b) == 0; // 5^-eb * 10^eb = 2^eb
+            exact = ok && cmpUnsigned128(p, b) == 0; // 5^-eb * 10^eb = 2^eb
             k = eb;
         }
         if (exact) {

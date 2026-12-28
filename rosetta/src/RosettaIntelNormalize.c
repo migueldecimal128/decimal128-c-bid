@@ -4,7 +4,7 @@
 #include <stddef.h> // NULL
 
 #include "Comparison754.h"
-#include "D128ArithCompare.h" // comparePartialQuiet754
+#include "D128ArithCompare.h" // cmp754Quiet
 #include "D128LogBScaleB.h"   // d128_quantumInt_ctxnull
 
 // Mirrors decimal128-swift RosettaIntelNormalize. The shims model Intel's choice
@@ -66,10 +66,10 @@ D128 inorm_number(D128 op1, D128 op2, D128 expected, bool isMax) {
     }
 
     if (!xNaN && !yNaN
-        && comparePartialQuiet754(op1, op2) == CMP754_EQ
-        && comparePartialQuiet754(op1, zero) != CMP754_EQ
+        && cmp754Quiet(op1, op2) == CMP754_EQ
+        && cmp754Quiet(op1, zero) != CMP754_EQ
         && !d128_bitwiseEQ(op1, op2)) {
-        bool negative = comparePartialQuiet754(op1, zero) == CMP754_LT;
+        bool negative = cmp754Quiet(op1, zero) == CMP754_LT;
         bool wantLargerExponent = (isMax) ? !negative : negative;
         int64_t e1 = d128_quantumInt_ctxnull(op1, NULL);
         int64_t e2 = d128_quantumInt_ctxnull(op2, NULL);

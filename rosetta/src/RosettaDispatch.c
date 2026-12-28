@@ -498,12 +498,12 @@ DispatchResult rdisp_run(const RosettaCase *tc, Context *ctx) {
     case OP_d128_compareTotal: {
         D128 x = op(tc, ctx, 0);
         D128 y = op(tc, ctx, 1);
-        return intResult(tc, d128_compareTotal(x, y));
+        return intResult(tc, d128_cmpTotal(x, y));
     }
     case OP_d128_compareTotalMag: {
         D128 x = op(tc, ctx, 0);
         D128 y = op(tc, ctx, 1);
-        return intResult(tc, d128_compareTotalMag(x, y));
+        return intResult(tc, d128_cmpTotalMag(x, y));
     }
 
     // min/max -> D128 (ctx). Phase F.
@@ -550,9 +550,9 @@ DispatchResult rdisp_run(const RosettaCase *tc, Context *ctx) {
 
     // Tri-state compare -> Comparison754 (ctx). Phase D compare.
     case OP_d128_compare_ctx:
-        return cmpResult(tc, comparePartialQuiet754_ctx(op(tc, ctx, 0), op(tc, ctx, 1), ctx));
+        return cmpResult(tc, cmp754Quiet_ctx(op(tc, ctx, 0), op(tc, ctx, 1), ctx));
     case OP_d128_compareSignaling_ctx:
-        return cmpResult(tc, comparePartialSignaling754_ctx(op(tc, ctx, 0), op(tc, ctx, 1), ctx));
+        return cmpResult(tc, cmp754Signaling_ctx(op(tc, ctx, 0), op(tc, ctx, 1), ctx));
 
     // Non-computational sign-bit ops -> D128 (no ctx). abs/copySign are intel-
     // included; copy/negate are intel-excluded but reachable from other sources.

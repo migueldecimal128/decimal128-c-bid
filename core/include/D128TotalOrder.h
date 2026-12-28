@@ -19,7 +19,7 @@ bool d128_isTotallyOrdered(D128 x, D128 other);
 bool d128_isTotallyOrderedMag(D128 x, D128 other);
 
 // Internal: returns negative / 0 / positive, like memcmp.
-int d128_compareTotal(D128 x, D128 y);
-int d128_compareTotalMag(D128 x, D128 y);
+int d128_cmpTotal(D128 x, D128 y);
+int d128_cmpTotalMag(D128 x, D128 y);
 
 #endif

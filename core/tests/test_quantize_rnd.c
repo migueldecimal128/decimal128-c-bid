@@ -32,7 +32,7 @@ static D128 P(const char *s) {
     d128_parse(s, &d);
     return d;
 }
-static bool eqv(D128 a, const char *s) { return d128_comparePartial(a, P(s)) == CMP754_EQ; }
+static bool eqv(D128 a, const char *s) { return d128_cmp754Quiet(a, P(s)) == CMP754_EQ; }
 
 static void test_roundingQuantizeHonorsDirection(void) {
     // 2.175 -> e-2 : toward-zero truncates to 2.17, ties-even rounds to 2.18.
@@ -53,7 +53,7 @@ static void test_rndAgreesWithCtx(void) {
         for (int i = 0; i < 5; i++) {
             Flags fl = flags_make();
             Context ctx = context_make(dirs[i], &fl);
-            CHECK(d128_comparePartial(d128_quantize_rnd(P("2.175"), P("0.01"), dirs[i]),
+            CHECK(d128_cmp754Quiet(d128_quantize_rnd(P("2.175"), P("0.01"), dirs[i]),
                                       d128_quantize_ctx(P("2.175"), P("0.01"), &ctx)) == CMP754_EQ,
                   "quantize_rnd == quantize_ctx for direction %d", dirs[i]);
         }
@@ -63,7 +63,7 @@ static void test_rndAgreesWithCtx(void) {
 static void test_ctxnullRung(void) {
     // _ctxnull: NULL means TiesToEven and no flags (the _tte result); a context gives
     // its direction and receives the flags (the _ctx result, inexact raised).
-    CHECK(d128_comparePartial(d128_quantize_ctxnull(P("2.175"), P("0.01"), NULL),
+    CHECK(d128_cmp754Quiet(d128_quantize_ctxnull(P("2.175"), P("0.01"), NULL),
                               d128_quantize_tte(P("2.175"), P("0.01"))) == CMP754_EQ,
           "quantize_ctxnull(NULL) == quantize_tte");
     CHECK(eqv(d128_quantize_ctxnull(P("2.175"), P("0.01"), NULL), "2.18"),
