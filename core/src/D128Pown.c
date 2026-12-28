@@ -54,12 +54,12 @@ static int multiplyWordStrings(uint64_t *product, const uint64_t *a, int aCount,
     for (int i = 0; i < aCount; i++) {
         uint64_t carry = 0;
         for (int j = 0; j < bCount; j++) {
-            uint64_t low, carryLow, carrySum;
+            uint64_t low, carryLo, carrySum;
             uint64_t high = mul64(a[i], b[j], &low);
-            low = add64(low, product[i + j], 0, &carryLow);
+            low = add64(low, product[i + j], 0, &carryLo);
             low = add64(low, carry, 0, &carrySum);
             product[i + j] = low;
-            carry = high + carryLow + carrySum;
+            carry = high + carryLo + carrySum;
         }
         product[i + bCount] = carry;
     }
@@ -71,10 +71,10 @@ static int multiplyWordStrings(uint64_t *product, const uint64_t *a, int aCount,
 static int multiplyWordStringBySmall(uint64_t *words, int count, uint64_t factor) {
     uint64_t carry = 0;
     for (int i = 0; i < count; i++) {
-        uint64_t low, carryLow;
+        uint64_t low, carryLo;
         uint64_t high = mul64(words[i], factor, &low);
-        words[i] = add64(low, carry, 0, &carryLow);
-        carry = high + carryLow;
+        words[i] = add64(low, carry, 0, &carryLo);
+        carry = high + carryLo;
     }
     words[count] = carry;
     return trimmedWordCount(words, count + 1);

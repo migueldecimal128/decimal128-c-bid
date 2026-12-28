@@ -20,7 +20,7 @@
 // Exported symbols carry the `__` prefix (bid_conf.h renames bid128_add ->
 // __bid128_add, etc.), so we declare the `__`-prefixed names directly.
 //
-// Endianness: BID_UINT128.w is {w[0]=low64, w[1]=high64} on little-endian
+// Endianness: BID_UINT128.w is {w[0]=lo64, w[1]=hi64} on little-endian
 // (x86-64 and arm64 — both bench targets). Revisit for a big-endian build.
 
 #include <stdint.h>
