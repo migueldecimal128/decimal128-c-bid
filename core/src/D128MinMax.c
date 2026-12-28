@@ -87,7 +87,7 @@ static D128 propagateNAN(D128 x, D128 y) {
 // Treats +0 == -0. Cohort differences yield 0.
 static int compareNumericSigned(D128 x, D128 y) {
     verify("", !d128_isNAN(x) && !d128_isNAN(y));
-    if (bothFinite(x, y)) {
+    if (d128_bothFinite(x, y)) {
         if (d128_isZER(x) && d128_isZER(y)) { return 0; }
         if (d128_isZER(x)) { return (d128_signFlag(y)) ? 1 : -1; }
         if (d128_isZER(y)) { return (d128_signFlag(x)) ? -1 : 1; }

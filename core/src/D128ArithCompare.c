@@ -166,7 +166,7 @@ static int eExpFnz(int qExp, int digitLen) {
 // MARK: - Quiet Boolean predicates (no ctx)
 
 static Comparison754 compareFinFin(D128 x, D128 y) {
-    verify("", bothFinite(x, y));
+    verify("", d128_bothFinite(x, y));
     // Every caller has passed the D8 gate: both are canonical finite.
     if (d128_isZERGivenFiniteCanonical(x)) {
         if (d128_isZERGivenFiniteCanonical(y)) { return CMP754_EQ; }

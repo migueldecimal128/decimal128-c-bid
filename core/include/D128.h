@@ -389,7 +389,7 @@ D128 d128_canonicalized(D128 x);
         }                                                                                                    \
     } while (0)
 
-static inline bool bothFinite(D128 x, D128 y) { return d128_isFIN(x) && d128_isFIN(y); }
+static inline bool d128_bothFinite(D128 x, D128 y) { return d128_isFIN(x) && d128_isFIN(y); }
 
 // IEEE 754-2019 Section 5.7.2 class codes (matching Intel bid128_class 0-9).
 enum {

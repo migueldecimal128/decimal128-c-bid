@@ -458,7 +458,7 @@ D128 d128_remainderTrunc_ctx(D128 x, D128 y, Context *ctx) {
 
 D128 d128_remainderTrunc_ctxnull(D128 x, D128 y, Context *ctxnull) {
     D128_CANONICAL_ENTRY2(x, y, d128_remainderTrunc_ctxnull(x, y, ctxnull), D128_SPECIALS_IN_BODY);
-    if (bothFinite(x, y)) {
+    if (d128_bothFinite(x, y)) {
         if (d128_isNotZER(x) && d128_isNotZER(y)) {
             return remainderTruncFnzFnz(x, y);
         }
@@ -484,7 +484,7 @@ D128 d128_remainderNear_ctx(D128 x, D128 y, Context *ctx) {
 
 D128 d128_remainderNear_ctxnull(D128 x, D128 y, Context *ctxnull) {
     D128_CANONICAL_ENTRY2(x, y, d128_remainderNear_ctxnull(x, y, ctxnull), D128_SPECIALS_IN_BODY);
-    if (bothFinite(x, y)) {
+    if (d128_bothFinite(x, y)) {
         if (d128_isNotZER(x) && d128_isNotZER(y)) {
             return remainderNearFnzFnz(x, y);
         }
@@ -504,7 +504,7 @@ D128 d128_remainderNear_ctxnull(D128 x, D128 y, Context *ctxnull) {
 
 D128 d128_divideInteger_ctxnull(D128 x, D128 y, Context *ctxnull) {
     D128_CANONICAL_ENTRY2(x, y, d128_divideInteger_ctxnull(x, y, ctxnull), D128_SPECIALS_IN_BODY);
-    if (bothFinite(x, y)) {
+    if (d128_bothFinite(x, y)) {
         if (d128_isNotZER(x) && d128_isNotZER(y)) {
             return divIntFnzFnz_rnd_ctx(x, y, ctxnull);
         }
