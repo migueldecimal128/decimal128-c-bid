@@ -1,29 +1,29 @@
 // SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
-#ifndef DECIMAL128C_CORE_WIDEPRECISIONTABLES_H
-#define DECIMAL128C_CORE_WIDEPRECISIONTABLES_H
+#ifndef DECIMAL128C_CORE_BASE2FLOATTABLES_H
+#define DECIMAL128C_CORE_BASE2FLOATTABLES_H
 
-// Constants of the wide-precision kernel, 12 words, least significant first, the top bit of
+// Constants of the base-2 float kernel, 12 words, least significant first, the top bit of
 // the last word set: decimal128-c-libbid 648b420 src/bid_wide_tables.h (make_wide_tables.py).
 
 #include <stdint.h>
 
 // ln 2, 768 fraction bits
-static const uint64_t WIDE_LN2[12] = {
+static const uint64_t BASE2_FLOAT_LN2[12] = {
     0x256fa0ec7657f74bu, 0xb9ea9bc3b136603bu, 0x1acbda11317c387eu, 0x3e96ca16224ae8c5u,
     0x27573b291169b825u, 0xed2eae35c1382144u, 0x559552fb4afa1b10u, 0xe7b876206debac98u,
     0x8a0d175b8baafa2bu, 0x40f343267298b62du, 0xc9e3b39803f2f6afu, 0xb17217f7d1cf79abu};
 
 // pi / 4, 768 fraction bits (pi with the exponent 2)
-static const uint64_t WIDE_PI[12] = {
+static const uint64_t BASE2_FLOAT_PI[12] = {
     0xee386bfb5a899fa6u, 0x0bff5cb6f406b7edu, 0xf44c42e9a637ed6bu, 0xe485b576625e7ec6u,
     0x4fe1356d6d51c245u, 0x302b0a6df25f1437u, 0xef9519b3cd3a431bu, 0x514a08798e3404ddu,
     0x020bbea63b139b22u, 0x29024e088a67cc74u, 0xc4c6628b80dc1cd1u, 0xc90fdaa22168c234u};
 
 // 1/pi, 338 words (21,632 fraction bits), for the reduction of sin, cos and tan of any decimal128:
 // the multiply keeps the window of it that matters (turns), and the fixed-point path the top 8 words
-#define WIDE_INV_PI_WORDS 338
-static const uint64_t WIDE_INV_PI[WIDE_INV_PI_WORDS] = {
+#define BASE2_FLOAT_INV_PI_WORDS 338
+static const uint64_t BASE2_FLOAT_INV_PI[BASE2_FLOAT_INV_PI_WORDS] = {
     0xb8f15baad4c53e00u, 0xaa99f8531eda1cccu, 0xc93a49a71c05497bu, 0x3c71553b2867f0aau,
     0x7e4fd2fb951c4e34u, 0x1361183878020a09u, 0x42cb4bb595648fc5u, 0x8f0de886da69c34fu,
     0x405005b95188ae2fu, 0x5325ee01615f09dfu, 0xcac711a49bcc1afau, 0xb0f11bf8d1104f7fu,

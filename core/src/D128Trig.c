@@ -11,17 +11,17 @@
 #include "FixedPointTrig.h"       // fixedPointTrig
 #include "InvalidCause.h"
 #include "Round05Up.h"
-#include "WidePrecisionKernel.h" // widePrecisionTrig
+#include "Base2FloatKernel.h" // base2FloatTrig
 
 // sin, cos and tan, after decimal128-c-libbid 648b420 (src/bid128_trig.c, trig) for the special
 // values and the tiny arguments: for |x| below 10^-20, x nudged toward zero (sin, x - x^3/6) or
 // away from it (tan, x + x^3/3), and 1 nudged down (cos, 1 - x^2/2). The rest in fixed point
 // (FixedPointTrig.c) for |x| below 10^38, with a 4-word series behind it for |x| below 10^-3,
 // and otherwise, or when its error bound does not decide
-// the rounding, in the wide-precision kernel (WidePrecisionKernel.c), whose reduction takes any
+// the rounding, in the base-2 float kernel (Base2FloatKernel.c), whose reduction takes any
 // exponent: correctly rounded.
 
-static D128 trig(WideTrig fn, D128 x, Round rounding, Context *ctxnull) {
+static D128 trig(TrigFunction fn, D128 x, Round rounding, Context *ctxnull) {
     D128_CANONICAL_ENTRY1(x, trig(fn, x, rounding, ctxnull), D128_SPECIALS_IN_BODY);
     if (rounding == ROUND_05_UP) {
         // Cold route: toward zero, then fix the last digit (Round05Up.h).
@@ -34,7 +34,7 @@ static D128 trig(WideTrig fn, D128 x, Round rounding, Context *ctxnull) {
     if (d128_isInfinite(x)) { return ctxSignalInvalidOperation_ctxnull(ctxnull, INVALID_CAUSE_OUTSIDE_DOMAIN, D128_QNAN0); }
     bool neg = d128_signFlag(x);
     if (d128_isZero(x)) {
-        if (fn == WIDE_COS) { return d128_fromInt64QExp_ctxnull(1, 0, ctxnull); }
+        if (fn == TRIG_FUNCTION_COS) { return d128_fromInt64QExp_ctxnull(1, 0, ctxnull); }
         return d128_zero(neg, 0);
     }
     U128 cx = d128_u128(x);
@@ -42,13 +42,13 @@ static D128 trig(WideTrig fn, D128 x, Round rounding, Context *ctxnull) {
     int q = d128_qExp(x);
     int n = digitLen_u128((uint64_t)cx.dw0, (uint64_t)cx.dw1);
     if (q + n <= -20) { // 1 - x^2/2, or x and a term in x^3
-        if (fn == WIDE_COS) { return fixedNudge(false, u128_of(0, 1), 0, false, rounding, ctxnull); }
-        return fixedNudge(neg, c, q, fn == WIDE_TAN, rounding, ctxnull);
+        if (fn == TRIG_FUNCTION_COS) { return fixedNudge(false, u128_of(0, 1), 0, false, rounding, ctxnull); }
+        return fixedNudge(neg, c, q, fn == TRIG_FUNCTION_TAN, rounding, ctxnull);
     }
     D128 r;
     if ((q + n <= 38) && fixedPointTrig(fn, neg, c, q, rounding, ctxnull, &r)) { return r; }
     if ((q + n <= -3) && fixedPointTrigNearZero(fn, neg, c, q, rounding, ctxnull, &r)) { return r; }
-    return widePrecisionTrig(fn, neg, c, q, rounding, ctxnull);
+    return base2FloatTrig(fn, neg, c, q, rounding, ctxnull);
 }
 
 #define TRIG_ENTRIES(name, FN)                                                                               \
@@ -59,6 +59,6 @@ static D128 trig(WideTrig fn, D128 x, Round rounding, Context *ctxnull) {
     D128 d128_##name##_rnd(D128 x, Round rnd) { return trig(FN, x, rnd, NULL); }                             \
     D128 d128_##name##_ctx(D128 x, Context *ctx) { return trig(FN, x, ctx->round, ctx); }
 
-TRIG_ENTRIES(sin, WIDE_SIN)
-TRIG_ENTRIES(cos, WIDE_COS)
-TRIG_ENTRIES(tan, WIDE_TAN)
+TRIG_ENTRIES(sin, TRIG_FUNCTION_SIN)
+TRIG_ENTRIES(cos, TRIG_FUNCTION_COS)
+TRIG_ENTRIES(tan, TRIG_FUNCTION_TAN)

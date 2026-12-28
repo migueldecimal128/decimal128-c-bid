@@ -14,12 +14,12 @@
 #include "InvalidCause.h"
 #include "Residue.h"
 #include "Round05Up.h"
-#include "WidePrecisionKernel.h" // widePrecisionAngle
+#include "Base2FloatKernel.h" // base2FloatAngle
 
 // asin, acos, atan, atan2 and their half-revolution forms, after decimal128-c-libbid 648b420
 // (src/bid128_trig.c, arc, atan, atan2) for the special values and the tiny arguments, with the
 // half-revolution forms added: the angle of a point, in fixed point (FixedPointTrig.c) or, when its
-// error bound does not decide the rounding, in the wide-precision kernel (WidePrecisionKernel.c).
+// error bound does not decide the rounding, in the base-2 float kernel (Base2FloatKernel.c).
 // Tiny arguments: asin x = x + x^3/6 + ... is x nudged away from zero, atan x = x - x^3/3 + ...
 // toward it; a tiny y/x makes atan2 a nudge of y/x, of pi or of pi/2.
 
@@ -109,7 +109,7 @@ static D128 angle(bool pi, bool neg, bool left, u128 yc, int yq, u128 xc, int xq
         // power of ten after
         int q = -40 - ny + nx, e10 = (yq - xq) - q;
         if (fixedPointAngle(true, neg, false, yc, xc, q, e10, rounding, ctxnull, &r)) { return r; }
-        return widePrecisionAngle(WIDE_ATAN2, true, neg, false, yc, yq, xc, xq, rounding, ctxnull);
+        return base2FloatAngle(ARC_FUNCTION_ATAN2, true, neg, false, yc, yq, xc, xq, rounding, ctxnull);
     }
     if (fixedPointAngle(pi, neg, left, yc, xc, yq - xq, 0, rounding, ctxnull, &r)) { return r; }
     if (!pi && !left && (delta <= -3) && fixedPointArcNearZero(false, neg, yc, xc, yq - xq, rounding, ctxnull, &r)) {
@@ -122,7 +122,7 @@ static D128 angle(bool pi, bool neg, bool left, u128 yc, int yq, u128 xc, int xq
         int e;
         if (quotient(yc, yq, xc, xq, &z, &e)) { return quotientRounded(neg, z, e, true, rounding, ctxnull); }
     }
-    return widePrecisionAngle(WIDE_ATAN2, pi, neg, left, yc, yq, xc, xq, rounding, ctxnull);
+    return base2FloatAngle(ARC_FUNCTION_ATAN2, pi, neg, left, yc, yq, xc, xq, rounding, ctxnull);
 }
 
 // atan or atanPi
@@ -187,15 +187,15 @@ static D128 arcSineCosine(bool acos, bool pi, D128 x, Round rounding, Context *c
         int qs = -40 - n, e10 = q - qs;
         D128 r;
         if (fixedPointAngle(true, neg, false, c, u128_of(0, 1), qs, e10, rounding, ctxnull, &r)) { return r; }
-        return widePrecisionAngle(WIDE_ASIN, true, neg, false, c, q, u128_of(0, 0), 0, rounding, ctxnull);
+        return base2FloatAngle(ARC_FUNCTION_ASIN, true, neg, false, c, q, u128_of(0, 0), 0, rounding, ctxnull);
     }
     D128 r;
     if (fixedPointArcSinCos(acos, pi, neg, c, q, rounding, ctxnull, &r)) { return r; }
     if (!acos && !pi && (sci <= -3) && fixedPointArcNearZero(true, neg, c, u128_of(0, 1), q, rounding, ctxnull, &r)) {
         return r;
     }
-    if (acos) { return widePrecisionAngle(WIDE_ACOS, pi, false, neg, u128_of(0, 0), 0, c, q, rounding, ctxnull); }
-    return widePrecisionAngle(WIDE_ASIN, pi, neg, false, c, q, u128_of(0, 0), 0, rounding, ctxnull);
+    if (acos) { return base2FloatAngle(ARC_FUNCTION_ACOS, pi, false, neg, u128_of(0, 0), 0, c, q, rounding, ctxnull); }
+    return base2FloatAngle(ARC_FUNCTION_ASIN, pi, neg, false, c, q, u128_of(0, 0), 0, rounding, ctxnull);
 }
 
 // c 10^k, below 10^34

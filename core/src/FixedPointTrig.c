@@ -8,14 +8,14 @@
 #include "FixedPointElementary.h" // fixedDecimal, roundFixed, fixedNudge
 #include "FixedPointExpLog.h"     // F3, f3_*, toFixed, FIXED_FACT
 #include "FixedPointTrigTables.h"
-#include "WidePrecisionTables.h"  // WIDE_PI
+#include "Base2FloatTables.h"  // BASE2_FLOAT_PI
 
-#define BN 4
-#include "WidePrecisionArithmeticBody.h"
+#define BASE2_FLOAT_BIT_COUNT 256
+#include "Base2FloatBody.h"
 
 // v times 10^e10, v at least 10^-42 and below 2^128, rounded, its relative error being below
 // 2^-(window + 114) (a 34-digit value is below 2^113 units).
-static bool roundValue(wf v, int e10, int window, bool neg, Round rounding, Context *ctxnull, D128 *out) {
+static bool roundValue(Base2Float v, int e10, int window, bool neg, Round rounding, Context *ctxnull, D128 *out) {
     uint64_t m[5] = {0, v.w[0], v.w[1], v.w[2], v.w[3]}; // v = m / 2^(320 - v.e)
     int guess = (int)floor(((double)v.e - 1) * 0.30102999566398120);
     u128 z;
@@ -26,15 +26,15 @@ static bool roundValue(wf v, int e10, int window, bool neg, Round rounding, Cont
 }
 
 // sin t / t = 1 - t^2/3! + t^4/5! - ..., for t below 2^-9.9: ten terms leave out less than 2^-250.
-static wf sinOverT(wf t2) {
-    wf one = W(of)(1), s = one;
+static Base2Float sinOverT(Base2Float t2) {
+    Base2Float one = W(of)(1), s = one;
     for (uint64_t n = 10; n >= 1; n--) { s = W(sub)(one, W(divw)(W(mul)(t2, s), (2 * n) * (2 * n + 1))); }
     return s;
 }
 
 // cos t = 1 - t^2/2! + t^4/4! - ...
-static wf cosSeries(wf t2) {
-    wf one = W(of)(1), s = one;
+static Base2Float cosSeries(Base2Float t2) {
+    Base2Float one = W(of)(1), s = one;
     for (uint64_t n = 10; n >= 1; n--) { s = W(sub)(one, W(divw)(W(mul)(t2, s), (2 * n - 1) * (2 * n))); }
     return s;
 }
@@ -110,16 +110,16 @@ static bool roundWords(F3 m, int sh, int e10, int window, bool neg, Round roundi
     return true;
 }
 
-static bool trigPiOfWords(WideTrigPi fn, bool neg, const uint64_t *o, int no, int sh, int rel, Round rounding,
+static bool trigPiOfWords(TrigPiFunction fn, bool neg, const uint64_t *o, int no, int sh, int rel, Round rounding,
                           Context *ctxnull, D128 *out);
 
-bool fixedPointTrigPi(WideTrigPi fn, bool neg, u128 n, int k, int a, Round rounding, Context *ctxnull, D128 *out) {
+bool fixedPointTrigPi(TrigPiFunction fn, bool neg, u128 n, int k, int a, Round rounding, Context *ctxnull, D128 *out) {
     int sci = digitLen_u128(u128_lo(n), u128_hi(n)) - k; // g is below 10^sci
     if (sci <= -40) { // the series' second term is below 10^-79 of the first
-        if (fn != WIDE_SIN_PI && fn != WIDE_TAN_PI) { return false; } // not taken: see the caller
+        if (fn != TRIG_PI_FUNCTION_SIN && fn != TRIG_PI_FUNCTION_TAN) { return false; } // not taken: see the caller
         // pi n / 2^a / 100, times 10^(2 - k), below 10^33 for fixedDecimal: sin a little below,
         // tan a little above
-        wf v = W(divPow10w)(W(scale)(W(mul)(W(load)(WIDE_PI, 2), W(of128)(n)), -a), 2);
+        Base2Float v = W(divPow10w)(W(scale)(W(mul)(W(load)(BASE2_FLOAT_PI, 2), W(of128)(n)), -a), 2);
         return roundValue(v, 2 - k, 130, neg, rounding, ctxnull, out);
     }
     uint64_t o[7];
@@ -129,7 +129,7 @@ bool fixedPointTrigPi(WideTrigPi fn, bool neg, u128 n, int k, int a, Round round
 
 // fn of pi g, g = o / 2^sh in (0, 1/4], o of no words (at most 10) and at least 2^255, its relative
 // error below 2^-rel.
-static bool trigPiOfWords(WideTrigPi fn, bool neg, const uint64_t *o, int no, int sh, int rel, Round rounding,
+static bool trigPiOfWords(TrigPiFunction fn, bool neg, const uint64_t *o, int no, int sh, int rel, Round rounding,
                           Context *ctxnull, D128 *out) {
     // sin pi g = sn / 2^(192 + zs), vers pi g = vs / 2^192
     F3 sn, vs, p, q;
@@ -138,7 +138,7 @@ static bool trigPiOfWords(WideTrigPi fn, bool neg, const uint64_t *o, int no, in
     while (o[top] == 0) { top--; }
     int bits = 64 * top + bitLen_u64(o[top]); // g in [2^(bits - 1 - sh), 2^(bits - sh))
     int zg = sh - bits; // g = G 2^-zg, G in [1/2, 1)
-    if ((fn == WIDE_COS_PI) && (zg >= 61)) { // 1 - (pi g)^2/2, below a tenth of a unit from 1
+    if ((fn == TRIG_PI_FUNCTION_COS) && (zg >= 61)) { // 1 - (pi g)^2/2, below a tenth of a unit from 1
         *out = fixedNudge(neg, u128_of(0, 1), 0, false, rounding, ctxnull);
         return true;
     }
@@ -180,9 +180,9 @@ static bool trigPiOfWords(WideTrigPi fn, bool neg, const uint64_t *o, int no, in
     // 1 - vers; for a g below about 2^-96 vers is 0 in 192 bits, and 1 - 2^-192 stands for 1
     F3 c = ((vs.w[0] | vs.w[1] | vs.w[2]) == 0) ? (F3){{UINT64_MAX, UINT64_MAX, UINT64_MAX}} : f3_sub((F3){{0, 0, 0}}, vs);
     switch (fn) {
-    case WIDE_SIN_PI: return roundWords(sn, 192 + zs, 0, (cap < 62) ? cap : 62, neg, rounding, ctxnull, out);
-    case WIDE_COS_PI: return roundWords(c, 192, 0, (cap < 72) ? cap : 72, neg, rounding, ctxnull, out);
-    case WIDE_TAN_PI: // sin / cos = 2 sin (1/(2 cos))
+    case TRIG_PI_FUNCTION_SIN: return roundWords(sn, 192 + zs, 0, (cap < 62) ? cap : 62, neg, rounding, ctxnull, out);
+    case TRIG_PI_FUNCTION_COS: return roundWords(c, 192, 0, (cap < 72) ? cap : 72, neg, rounding, ctxnull, out);
+    case TRIG_PI_FUNCTION_TAN: // sin / cos = 2 sin (1/(2 cos))
         return roundWords(f3_mul(sn, halfReciprocal(c)), 191 + zs, 0, (cap < 62) ? cap : 62, neg, rounding, ctxnull, out);
     default: { // cos / sin, sin normalized to [1/2, 1) by z
         int z = 64 - bitLen_u64(sn.w[2]);
@@ -225,7 +225,7 @@ static void w10_sub(uint64_t r[10], const uint64_t a[10], const uint64_t b[10]) 
 // fn of pi g for g = G / (2^(512 + a) 10^k), G of ten words, whose error is below 2^(128 + a) of
 // its last places: G scaled by 10^-k as words_decimal does (FixedPointExpLog.h), its relative
 // error then 2^-250 more.
-static bool trigPiOfFraction(WideTrigPi fn, bool neg, const uint64_t g[10], int a, int k, Round rounding,
+static bool trigPiOfFraction(TrigPiFunction fn, bool neg, const uint64_t g[10], int a, int k, Round rounding,
                              Context *ctxnull, D128 *out) {
     int top = 9;
     while ((top >= 0) && (g[top] == 0)) { top--; }
@@ -244,7 +244,7 @@ static bool trigPiOfFraction(WideTrigPi fn, bool neg, const uint64_t g[10], int 
     return trigPiOfWords(fn, neg, o, 9, FIXED_P10_SHIFT[j] + 768 + a - bits, rel, rounding, ctxnull, out);
 }
 
-bool fixedPointTrig(WideTrig fn, bool xneg, u128 c, int q, Round rounding, Context *ctxnull, D128 *out) {
+bool fixedPointTrig(TrigFunction fn, bool xneg, u128 c, int q, Round rounding, Context *ctxnull, D128 *out) {
     // |x| / pi = c 10^q / pi = y / (2^512 10^k): y low by below X 2^-512 of a unit, below 2^128 last
     // places.
     u128 x = c;
@@ -256,8 +256,8 @@ bool fixedPointTrig(WideTrig fn, bool xneg, u128 c, int q, Round rounding, Conte
     uint64_t y[10], xw[2] = {u128_lo(x), u128_hi(x)};
     words_mul(y, TRIG_INV_PI, 8, xw, 2);
     if (k > 34) { // |x| below 1/10: g = |x| / pi
-        WideTrigPi kn = (fn == WIDE_SIN) ? WIDE_SIN_PI : (fn == WIDE_COS) ? WIDE_COS_PI : WIDE_TAN_PI;
-        return trigPiOfFraction(kn, (fn == WIDE_COS) ? false : xneg, y, 0, k, rounding, ctxnull, out);
+        TrigPiFunction kn = (fn == TRIG_FUNCTION_SIN) ? TRIG_PI_FUNCTION_SIN : (fn == TRIG_FUNCTION_COS) ? TRIG_PI_FUNCTION_COS : TRIG_PI_FUNCTION_TAN;
+        return trigPiOfFraction(kn, (fn == TRIG_FUNCTION_COS) ? false : xneg, y, 0, k, rounding, ctxnull, out);
     }
     // |x| / pi = m + N / D, D = 10^k 2^512, m odd or even: the integer part of y, below 2^112,
     // split exactly by 10^k
@@ -272,37 +272,37 @@ bool fixedPointTrig(WideTrig fn, bool xneg, u128 c, int q, Round rounding, Conte
     uint64_t n[10] = {y[0], y[1], y[2], y[3], y[4], y[5], y[6], y[7], u128_lo(ri), u128_hi(ri)};
     uint64_t d[10] = {0, 0, 0, 0, 0, 0, 0, 0, u128_lo(ten), u128_hi(ten)}, n2[10], n4[10], g[10];
     // sin pi (m + f) = (-1)^m sin pi f, cos likewise; tan has the period 1
-    bool neg = (fn == WIDE_SIN) ? (xneg != odd) : (fn == WIDE_COS) ? odd : xneg;
+    bool neg = (fn == TRIG_FUNCTION_SIN) ? (xneg != odd) : (fn == TRIG_FUNCTION_COS) ? odd : xneg;
     w10_shl1(n2, n);
     if (w10_less(d, n2)) { // f above 1/2: sin pi (1 - f) = sin pi f, cos and tan change sign
         w10_sub(n, d, n);
         w10_shl1(n2, n);
-        if (fn != WIDE_SIN) { neg = !neg; }
+        if (fn != TRIG_FUNCTION_SIN) { neg = !neg; }
     }
     w10_shl1(n4, n2);
     bool near = !w10_less(d, n4); // f at most 1/4
-    WideTrigPi kn;
+    TrigPiFunction kn;
     switch (fn) {
-    case WIDE_SIN: kn = near ? WIDE_SIN_PI : WIDE_COS_PI; break;
-    case WIDE_COS: kn = near ? WIDE_COS_PI : WIDE_SIN_PI; break;
-    default: kn = near ? WIDE_TAN_PI : WIDE_COT_PI; break;
+    case TRIG_FUNCTION_SIN: kn = near ? TRIG_PI_FUNCTION_SIN : TRIG_PI_FUNCTION_COS; break;
+    case TRIG_FUNCTION_COS: kn = near ? TRIG_PI_FUNCTION_COS : TRIG_PI_FUNCTION_SIN; break;
+    default: kn = near ? TRIG_PI_FUNCTION_TAN : TRIG_PI_FUNCTION_COT; break;
     }
     if (near) { return trigPiOfFraction(kn, neg, n, 0, k, rounding, ctxnull, out); }
     w10_sub(g, d, n2); // 1/2 - f, times 2
     return trigPiOfFraction(kn, neg, g, 1, k, rounding, ctxnull, out);
 }
 
-bool fixedPointTrigNearZero(WideTrig fn, bool xneg, u128 c, int q, Round rounding, Context *ctxnull, D128 *out) {
+bool fixedPointTrigNearZero(TrigFunction fn, bool xneg, u128 c, int q, Round rounding, Context *ctxnull, D128 *out) {
     // The series in x itself, each 4-word step within 2^-252 of it: R above 244, so the window
     // can be 130, as for the hyperbolic functions near 0. It must be that wide for a short x,
     // whose first terms can be exact in 34 digits: cos 1E-15 = 1 - 5E-31 + 4.2E-62.
-    wf x = W(pow10)(W(of128)(c), q), x2 = W(sqr)(x), v;
+    Base2Float x = W(pow10)(W(of128)(c), q), x2 = W(sqr)(x), v;
     switch (fn) {
-    case WIDE_SIN: v = W(mul)(x, sinOverT(x2)); break;
-    case WIDE_COS: v = cosSeries(x2); break;
+    case TRIG_FUNCTION_SIN: v = W(mul)(x, sinOverT(x2)); break;
+    case TRIG_FUNCTION_COS: v = cosSeries(x2); break;
     default: v = W(div)(W(mul)(x, sinOverT(x2)), cosSeries(x2)); break;
     }
-    return roundValue(v, 0, 130, (fn == WIDE_COS) ? false : xneg, rounding, ctxnull, out);
+    return roundValue(v, 0, 130, (fn == TRIG_FUNCTION_COS) ? false : xneg, rounding, ctxnull, out);
 }
 
 // ---- The inverse functions: the angle of a point (x, y), from atan((2j + 1)/128) and one division.
@@ -498,7 +498,7 @@ bool fixedPointArcNearZero(bool asin, bool neg, u128 yc, u128 xc, int q, Round r
     // be exact in 34 digits (asin 6E-16 = 6E-16 + 3.6E-47 + ...). t below 10^-3: 13 terms leave out
     // below t^28 < 2^-279 of it; each 4-word step is within 2^-252, so R is above 244 and the window
     // 130.
-    wf t = W(div)(W(pow10)(W(of128)(yc), q), W(of128)(xc)), t2 = W(sqr)(t), one = W(of)(1), s;
+    Base2Float t = W(div)(W(pow10)(W(of128)(yc), q), W(of128)(xc)), t2 = W(sqr)(t), one = W(of)(1), s;
     if (asin) { // asin t = t (1 + t^2/6 (1 + 9 t^2/20 (1 + ...))), the ratios (2k - 1)^2 / (2k (2k + 1))
         s = one;
         for (uint64_t k = 13; k >= 1; k--) { s = W(add)(one, W(divw)(W(mulw)(W(mul)(t2, s), (2 * k - 1) * (2 * k - 1)), (2 * k) * (2 * k + 1))); }

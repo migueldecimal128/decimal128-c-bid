@@ -37,7 +37,7 @@ add_library(core
     src/D128TrigPi.c
     src/D128InverseTrig.c
     src/FixedPointTrig.c
-    src/WidePrecisionKernel.c
+    src/Base2FloatKernel.c
     src/D128TotalOrder.c
     src/D128CtxMinMax.c
     src/D128MinMax.c
