@@ -7,7 +7,7 @@
 #include "CalcBitLenDigitLen.h"       // digitLen_u128
 #include "D128StripTrailingZeros.h"   // d128_stripTrailingZeros
 #include "Finalize.h"                 // finalize_256_ctxnull
-#include "FixedPointExpLog.h"         // u128, wordsMultiply, wordsSquare, pow10_4, udiv128
+#include "FixedPointExpLog.h"         // u128, mul_u64Array, sqr_u64Array, pow10_4, udiv128
 #include "InvalidCause.h"
 #include "MultiPrecisionElementary.h" // divideWordStrings
 #include "Residue.h"
@@ -79,7 +79,7 @@ static D128 rSqrtFnz(D128 x, Round rounding, Context *ctxnull) {
     uint64_t c[2] = {(uint64_t)cx.dw0, (uint64_t)cx.dw1};
     int qe = q;
     if ((q & 1) != 0) { // 10c * 10^(q - 1), below 10^35 < 2^117
-        u128 ten = u128_add(u128_shl(wordsToUnsigned128(c[1], c[0]), 3), u128_shl(wordsToUnsigned128(c[1], c[0]), 1));
+        u128 ten = u128_add(u128_shl(pack_128_64x64(c[1], c[0]), 3), u128_shl(pack_128_64x64(c[1], c[0]), 1));
         c[0] = u128_lo(ten);
         c[1] = u128_hi(ten);
         qe = q - 1;
@@ -91,7 +91,7 @@ static D128 rSqrtFnz(D128 x, Round rounding, Context *ctxnull) {
     int m1 = (m > 77) ? 77 : m, m2 = m - m1;
     pow10_4(m1, &t1[0], &t1[1], &t1[2], &t1[3]);
     pow10_4(m2, &t2[0], &t2[1], &t2[2], &t2[3]);
-    wordsMultiply(n, t1, 4, t2, 4);
+    mul_u64Array(n, t1, 4, t2, 4);
     int nn = wordCount(n, 8), nc = wordCount(c, 2);
     // R = floor(N / c), below 10^76 < 2^253, and whether anything is left over.
     uint64_t quotient[WORD_STRING_MAX_WORDS] = {0};
@@ -102,7 +102,7 @@ static D128 rSqrtFnz(D128 x, Round rounding, Context *ctxnull) {
     uint64_t s[4] = {(uint64_t)sU.dw0, (uint64_t)sU.dw1, (uint64_t)sU.dw2, (uint64_t)sU.dw3};
     // rem = R - s^2, at most 2s
     uint64_t sq[8], rem[4], b = 0;
-    wordsSquare(sq, s, 4);
+    sqr_u64Array(sq, s, 4);
     for (int i = 0; i < 4; i++) { b = subBorrow64(b, r[i], sq[i], &rem[i]); }
     // N / c - s^2 = rem + f, with f = (N mod c) / c in [0, 1). Against (s + 1/2)^2 - s^2 = s + 1/4:
     // rem < s is below a half, rem > s above; at rem = s it is f against 1/4.
@@ -119,10 +119,10 @@ static D128 rSqrtFnz(D128 x, Round rounding, Context *ctxnull) {
     } else {
         // N mod c = N - R c, below c < 2^117; 4 (N mod c) against c.
         uint64_t rc[6], left[2];
-        wordsMultiply(rc, r, 4, c, 2);
+        mul_u64Array(rc, r, 4, c, 2);
         b = subBorrow64(0, n[0], rc[0], &left[0]);
         b = subBorrow64(b, n[1], rc[1], &left[1]);
-        u128 four = u128_shl(wordsToUnsigned128(left[1], left[0]), 2), cc = wordsToUnsigned128(c[1], c[0]);
+        u128 four = u128_shl(pack_128_64x64(left[1], left[0]), 2), cc = pack_128_64x64(c[1], c[0]);
         residue = u128_lt(four, cc) ? RESIDUE_LT_HALF : (u128_lt(cc, four) ? RESIDUE_GT_HALF : RESIDUE_HALF);
     }
     int resultQExp = -((qe + m) / 2); // qe and m even

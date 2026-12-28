@@ -617,12 +617,12 @@ static const uint64_t TRIG_ODD_INV[15][3] = {
 };
 // pi/2, 3pi/4 and pi as c * 10^-33 and pi/4 as c * 10^-34, c their first 34 digits, and whether the rest
 // is above a half of the last digit: the special values of atan and atan2 (fixedNudge rounds them)
-#define TRIG_DEC_PI_OVER_4_C wordsToUnsigned128(0x0001833b2f5af8a3u, 0x52dbd57c41610ee5u)
+#define TRIG_DEC_PI_OVER_4_C pack_128_64x64(0x0001833b2f5af8a3u, 0x52dbd57c41610ee5u)
 #define TRIG_DEC_PI_OVER_4_ABOVE_HALF false
-#define TRIG_DEC_PI_OVER_2_C wordsToUnsigned128(0x00004d723cabcb53u, 0xdd5f2ab27379cfc7u)
+#define TRIG_DEC_PI_OVER_2_C pack_128_64x64(0x00004d723cabcb53u, 0xdd5f2ab27379cfc7u)
 #define TRIG_DEC_PI_OVER_2_ABOVE_HALF false
-#define TRIG_DEC_3PI_OVER_4_C wordsToUnsigned128(0x0000742b5b01b0fdu, 0xcc0ec00bad36b7abu)
+#define TRIG_DEC_3PI_OVER_4_C pack_128_64x64(0x0000742b5b01b0fdu, 0xcc0ec00bad36b7abu)
 #define TRIG_DEC_3PI_OVER_4_ABOVE_HALF false
-#define TRIG_DEC_PI_C wordsToUnsigned128(0x00009ae4795796a7u, 0xbabe5564e6f39f8eu)
+#define TRIG_DEC_PI_C pack_128_64x64(0x00009ae4795796a7u, 0xbabe5564e6f39f8eu)
 #define TRIG_DEC_PI_ABOVE_HALF true
 #endif

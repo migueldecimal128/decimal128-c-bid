@@ -8,7 +8,7 @@
 #include "D128LogBScaleB.h"       // d128_fromInt64QExp_ctxnull
 #include "Finalize.h"             // finalizeOverflow_ctxnull
 #include "FixedPointElementary.h" // fixedNudge
-#include "FixedPointExpLog.h"     // u128, fixedTen
+#include "FixedPointExpLog.h"     // u128, powerOfTen128
 #include "FixedPointHyperbolic.h" // fixedPointHyperbolic
 #include "InvalidCause.h"
 #include "Round05Up.h"
@@ -48,11 +48,11 @@ static D128 hyperbolic(HyperbolicFunction fn, D128 x, Round rounding, Context *c
         return d128_zero(neg, 0);
     }
     U128 cx = d128_u128(x);
-    u128 c = wordsToUnsigned128((uint64_t)cx.dw1, (uint64_t)cx.dw0);
+    u128 c = pack_128_64x64((uint64_t)cx.dw1, (uint64_t)cx.dw0);
     int q = d128_qExp(x);
     int n = digitLen_u128((uint64_t)cx.dw0, (uint64_t)cx.dw1);
     if ((fn == HYPERBOLIC_FUNCTION_ACOSH) || (fn == HYPERBOLIC_FUNCTION_ATANH)) {
-        bool one = (q + n == 1) && !u128_lt(c, fixedTen(n - 1)) && !u128_lt(fixedTen(n - 1), c);
+        bool one = (q + n == 1) && !u128_lt(c, powerOfTen128(n - 1)) && !u128_lt(powerOfTen128(n - 1), c);
         bool below = q + n < 1;
         if (one && (fn == HYPERBOLIC_FUNCTION_ATANH)) { return ctxSignalDivByZero_ctxnull(ctxnull, neg); }
         if (one && !neg) { return d128_zero(false, 0); } // acosh(1)
@@ -61,10 +61,10 @@ static D128 hyperbolic(HyperbolicFunction fn, D128 x, Round rounding, Context *c
         }
     }
     if (q + n <= -20) { // 1 + x^2/2, or x and a term in x^3
-        if (fn == HYPERBOLIC_FUNCTION_COSH) { return fixedNudge(false, wordsToUnsigned128(0, 1), 0, true, rounding, ctxnull); }
+        if (fn == HYPERBOLIC_FUNCTION_COSH) { return fixedNudge(false, pack_128_64x64(0, 1), 0, true, rounding, ctxnull); }
         return fixedNudge(neg, c, q, (fn == HYPERBOLIC_FUNCTION_SINH) || (fn == HYPERBOLIC_FUNCTION_ATANH), rounding, ctxnull);
     }
-    if ((fn == HYPERBOLIC_FUNCTION_TANH) && (q + n > 2)) { return fixedNudge(neg, wordsToUnsigned128(0, 1), 0, false, rounding, ctxnull); } // 1 - 2e^-2|x|
+    if ((fn == HYPERBOLIC_FUNCTION_TANH) && (q + n > 2)) { return fixedNudge(neg, pack_128_64x64(0, 1), 0, false, rounding, ctxnull); } // 1 - 2e^-2|x|
     if (fn == HYPERBOLIC_FUNCTION_COSH) { neg = false; }
     if (((fn == HYPERBOLIC_FUNCTION_SINH) || (fn == HYPERBOLIC_FUNCTION_COSH)) && (q + n > 5)) { return finalizeOverflow_ctxnull(neg, rounding, ctxnull); }
     D128 r;

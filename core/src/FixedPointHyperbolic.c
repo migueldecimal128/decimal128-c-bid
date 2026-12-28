@@ -7,7 +7,7 @@
 #include "CalcBitLenDigitLen.h"   // digitLen_u128
 #include "Finalize.h"             // finalizeOverflow_ctxnull
 #include "FixedPointElementary.h" // fixedDecimal, roundFixed, fixedNudge
-#include "FixedPointExpLog.h"     // toFixed, expCore, expFixed, lnCore, addMultiple, words_*
+#include "FixedPointExpLog.h"     // ofDecimal_fixed64_256, expCore, expFixed, lnCore, addMultiple, *_u64Array
 
 #define BASE2_FLOAT_BIT_COUNT 256
 #include "Base2FloatBody.h"
@@ -22,7 +22,7 @@
 static Base2Float decimalValue(u128 c, int q) { return W(pow10)(W(of128)(c), q); }
 
 // y 10^k from expCore: y has 188 fraction bits.
-static Base2Float expValue(FixedThreeWords y, int k) {
+static Base2Float expValue(Fixed192 y, int k) {
     uint64_t w[5] = {0, 0, y.w[0], y.w[1], y.w[2]};
     return W(pow10)(W(norm)(w, 5, 4, false), k);
 }
@@ -52,7 +52,7 @@ static void lnOfValue(Base2Float v, uint64_t s[4]) {
 // below 2^-199.
 static void lnOfTwice(u128 c, int q, uint64_t s[4]) {
     int e = ((u128_hi(c) != 0) ? 64 + bitLen_u64(u128_hi(c)) : bitLen_u64(u128_lo(c))) - 1;
-    u128 cf = (e == 0) ? wordsToUnsigned128(0, 0) : u128_shl(c, 128 - e); // c = 2^e (1 + v)
+    u128 cf = (e == 0) ? pack_128_64x64(0, 0) : u128_shl(c, 128 - e); // c = 2^e (1 + v)
     uint64_t v[3] = {0, u128_lo(cf), u128_hi(cf)};
     s[0] = s[1] = s[2] = s[3] = 0;
     addMultiple(s, FIXED_LN10, 2, q);
@@ -131,20 +131,20 @@ static bool nearZero(HyperbolicFunction fn, bool neg, Base2Float x, Round roundi
 // sinh, cosh and tanh
 static bool expBased(HyperbolicFunction fn, bool neg, u128 c, int q, Round rounding, Context *ctxnull, D128 *out) {
     uint64_t o[5];
-    toFixed(o, c, q); // |x|, below 10^5 here, and at least 10^-20
+    ofDecimal_fixed64_256(o, c, q); // |x|, below 10^5 here, and at least 10^-20
     if ((o[4] == 0) && ((o[3] >> 48) == 0)) { // below 2^-16
         return nearZero(fn, neg, decimalValue(c, q), rounding, ctxnull, out);
     }
     if (fn == HYPERBOLIC_FUNCTION_TANH) {
         if (o[4] >= 40) { // 1 - 2e^-2|x| (1 - ...), and 2e^-80 is below half a unit below 1
-            *out = fixedNudge(neg, wordsToUnsigned128(0, 1), 0, false, rounding, ctxnull);
+            *out = fixedNudge(neg, pack_128_64x64(0, 1), 0, false, rounding, ctxnull);
             return true;
         }
         // tanh |x| = 1 - 2 / (e^2|x| + 1). With t its value, the error is below 2^-185.3 (1 - t):
         // R = 184.3 + t.e.
         for (int i = 4; i > 0; i--) { o[i] = (o[i] << 1) | (o[i - 1] >> 63); }
         o[0] <<= 1;
-        FixedThreeWords y;
+        Fixed192 y;
         int k;
         if (!expCore(o, false, &y, &k)) { return false; }
         Base2Float one = W(of)(1), t = W(sub)(one, W(scale)(W(inv)(W(add)(expValue(y, k), one)), 1));
@@ -168,7 +168,7 @@ static bool expBased(HyperbolicFunction fn, bool neg, u128 c, int q, Round round
     // (e^|x| -+ e^-|x|) / 2. The error of each is below 2^-185.4 of it: for the difference d and
     // the sum s, below 2^-185.4 s, so R = 184.4 - (s.e - d.e).
     uint64_t o2[5] = {o[0], o[1], o[2], o[3], o[4]};
-    FixedThreeWords y1, y2;
+    Fixed192 y1, y2;
     int k1, k2;
     if (!expCore(o, false, &y1, &k1) || !expCore(o2, true, &y2, &k2)) { return false; }
     Base2Float e1 = expValue(y1, k1), e2 = expValue(y2, k2), sum = W(add)(e1, e2);
@@ -193,7 +193,7 @@ static bool lnBased(HyperbolicFunction fn, bool neg, u128 c, int q, Round roundi
     }
     // |x - 1|, exactly when q is from -34 to 0
     Base2Float less = ((q <= 0) && (q >= -34))
-                  ? decimalValue(u128_lt(c, fixedTen(-q)) ? u128_sub(fixedTen(-q), c) : u128_sub(c, fixedTen(-q)), q)
+                  ? decimalValue(u128_lt(c, powerOfTen128(-q)) ? u128_sub(powerOfTen128(-q), c) : u128_sub(c, powerOfTen128(-q)), q)
                   : W(sub)(x, one);
     less.neg = false;
     if ((fn == HYPERBOLIC_FUNCTION_ACOSH) && (less.e <= -16)) { // d = x - 1 below 2^-16: 2 asinh sqrt(d/2), as nearZero

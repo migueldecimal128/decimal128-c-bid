@@ -68,7 +68,7 @@ def decimal_const(name, v):
     c = int(s.floor().unique_fmpz())
     above = s - c - flint.arb(1) / 2
     assert above > 0 or above < 0, "half not decided"
-    print("#define %s_C wordsToUnsigned128(0x%016xu, 0x%016xu)" % (name, c >> 64, c & ((1 << 64) - 1)))
+    print("#define %s_C pack_128_64x64(0x%016xu, 0x%016xu)" % (name, c >> 64, c & ((1 << 64) - 1)))
     print("#define %s_ABOVE_HALF %s" % (name, "true" if above > 0 else "false"))
 
 

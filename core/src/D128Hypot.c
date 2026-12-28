@@ -7,7 +7,7 @@
 
 #include "CalcBitLenDigitLen.h" // digitLen_u128
 #include "Finalize.h"           // finalize_128_ctxnull
-#include "FixedPointExpLog.h"   // u128, FixedThreeWords, fixed*, wordsMultiply, wordsSquare, wordsShiftRight
+#include "FixedPointExpLog.h"   // u128, Fixed192, fixed*, mul_u64Array, sqr_u64Array, shr_u64Array
 #include "Residue.h"
 #include "Verify.h"
 #include "Round05Up.h"
@@ -65,11 +65,11 @@ static D128 hypotSpecial(D128 x, D128 y, Context *ctxnull) {
     U128 c = d128_u128(other);
     int q = d128_qExp(other), pad = q - low, room = 34 - digitLen_u128((uint64_t)c.dw0, (uint64_t)c.dw1);
     pad = (pad > room) ? room : pad;
-    u128 padded = wordsToUnsigned128((uint64_t)c.dw1, (uint64_t)c.dw0);
+    u128 padded = pack_128_64x64((uint64_t)c.dw1, (uint64_t)c.dw0);
     if (pad > 0) {
         uint64_t t[4];
         timesPow10(t, padded, pad);
-        padded = wordsToUnsigned128(t[1], t[0]);
+        padded = pack_128_64x64(t[1], t[0]);
     }
     return d128_fromSignQExpCoeff(false, q - pad, (U128){.dw0 = (int64_t)u128_lo(padded), .dw1 = (int64_t)u128_hi(padded)});
 }
@@ -78,7 +78,7 @@ static D128 hypotSpecial(D128 x, D128 y, Context *ctxnull) {
 static void timesPow10(uint64_t r[4], u128 c, int k) {
     uint64_t t[4], p[6], cw[2] = {u128_lo(c), u128_hi(c)};
     pow10_4(k, &t[0], &t[1], &t[2], &t[3]);
-    wordsMultiply(p, t, 4, cw, 2);
+    mul_u64Array(p, t, 4, cw, 2);
     for (int i = 0; i < 4; i++) { r[i] = p[i]; }
 }
 
@@ -93,25 +93,25 @@ static bool rootExact(uint64_t r[3], const uint64_t n[6]) {
         uint64_t hi = (i >= ws) ? n[i - ws] : 0, lo = (i - 1 >= ws) ? n[i - ws - 1] : 0;
         m[i] = (bs == 0) ? hi : ((hi << bs) | (lo >> (64 - bs)));
     }
-    FixedThreeWords a = fixedLoad(m + 3);
+    Fixed192 a = load_fixed192(m + 3);
     // q = 1 / (2 sqrt a), in (1/2, 1]: from 50 bits by two Newton steps
     double d = 0.5 / sqrt((double)a.w[2] * 0x1p-64);
-    FixedThreeWords q = {{0, 0, (d >= 0.99999999999999) ? ~UINT64_C(0) : (uint64_t)(d * 0x1p64)}};
-    FixedThreeWords quarter = {{0, 0, UINT64_C(1) << 62}};
+    Fixed192 q = {{0, 0, (d >= 0.99999999999999) ? ~UINT64_C(0) : (uint64_t)(d * 0x1p64)}};
+    Fixed192 quarter = {{0, 0, UINT64_C(1) << 62}};
     uint64_t none;
     for (int i = 0; i < 2; i++) {
-        FixedThreeWords u = fixedMultiply(fixedSquare(q), a); // near 1/4
+        Fixed192 u = mul_fixed192(sqr_fixed192(q), a); // near 1/4
         bool low = u.w[2] < quarter.w[2];
-        FixedThreeWords t = low ? fixedSubtract(quarter, u) : fixedSubtract(u, quarter);
-        t = fixedMultiply(t, q);
-        t = fixedAdd(t, t, &none);
-        q = low ? fixedAdd(q, t, &none) : fixedSubtract(q, t);
+        Fixed192 t = low ? sub_fixed192(quarter, u) : sub_fixed192(u, quarter);
+        t = mul_fixed192(t, q);
+        t = add_fixed192(t, t, &none);
+        q = low ? add_fixed192(q, t, &none) : sub_fixed192(q, t);
     }
-    FixedThreeWords s = fixedMultiply(a, q); // sqrt(a) / 2, low by a few last bits
-    wordsShiftRight(r, 3, s.w, 3, sh / 2 - 1);
+    Fixed192 s = mul_fixed192(a, q); // sqrt(a) / 2, low by a few last bits
+    shr_u64Array(r, 3, s.w, 3, sh / 2 - 1);
     uint64_t p[6];
     for (;;) { // r is right, or off by one
-        wordsSquare(p, r, 3);
+        sqr_u64Array(p, r, 3);
         uint64_t b = 0, e[6], any = 0;
         for (int i = 0; i < 6; i++) {
             b = subBorrow64(b, n[i], p[i], &e[i]);
@@ -143,7 +143,7 @@ static D128 hypotResult(u128 z, int e, Residue residue, Round rounding, Context 
 
 static D128 hypotFnzFnz(D128 x, D128 y, Round rounding, Context *ctxnull) {
     U128 cx = d128_u128(x), cy = d128_u128(y);
-    u128 a = wordsToUnsigned128((uint64_t)cx.dw1, (uint64_t)cx.dw0), b = wordsToUnsigned128((uint64_t)cy.dw1, (uint64_t)cy.dw0);
+    u128 a = pack_128_64x64((uint64_t)cx.dw1, (uint64_t)cx.dw0), b = pack_128_64x64((uint64_t)cy.dw1, (uint64_t)cy.dw0);
     int qa = d128_qExp(x), qb = d128_qExp(y);
     // The power of ten just above each operand's first digit.
     int sa = qa + digitLen_u128((uint64_t)cx.dw0, (uint64_t)cx.dw1);
@@ -163,7 +163,7 @@ static D128 hypotFnzFnz(D128 x, D128 y, Round rounding, Context *ctxnull) {
         int k = 34 - (sa - qa);
         uint64_t t[4];
         timesPow10(t, a, k);
-        return hypotResult(wordsToUnsigned128(t[1], t[0]), qa - k, RESIDUE_LT_HALF, rounding, ctxnull);
+        return hypotResult(pack_128_64x64(t[1], t[0]), qa - k, RESIDUE_LT_HALF, rounding, ctxnull);
     }
     // Both as whole numbers of 10^e, below 10^54, with at least 36 digits in the larger.
     int low = (qa < qb) ? qa : qb, e = low;
@@ -171,17 +171,17 @@ static D128 hypotFnzFnz(D128 x, D128 y, Round rounding, Context *ctxnull) {
     uint64_t u[4], v[4], p[6], s[6], r[3], c = 0;
     timesPow10(u, a, qa - e);
     timesPow10(v, b, qb - e);
-    wordsSquare(p, u, 3);
-    wordsSquare(s, v, 3);
+    sqr_u64Array(p, u, 3);
+    sqr_u64Array(s, v, 3);
     for (int i = 0; i < 6; i++) { c = addCarry64(c, p[i], s[i], &s[i]); }
     bool exact = rootExact(r, s);
     int drop = sa - e - 36; // the root has sa - e or sa - e + 1 digits; keep 36 or 37
     if (exact && (drop == 0)) {
         // Back to the exponent 10^low, or as near as 34 digits allow
-        u128 z = wordsToUnsigned128(r[1], r[0]);
+        u128 z = pack_128_64x64(r[1], r[0]);
         while (e < low) {
             uint64_t r10;
-            u128 q10 = unsignedDividePow10(z, 1, &r10);
+            u128 q10 = divPow10_q128r64_128(z, 1, &r10);
             if (r10 != 0) { break; }
             z = q10;
             e++;
@@ -196,5 +196,5 @@ static D128 hypotFnzFnz(D128 x, D128 y, Round rounding, Context *ctxnull) {
         sticky |= rem;
         e += (drop < 18) ? drop : 18;
     }
-    return hypotResult(wordsToUnsigned128(r[1], r[0]), e, sticky ? RESIDUE_LT_HALF : RESIDUE_EXACT, rounding, ctxnull);
+    return hypotResult(pack_128_64x64(r[1], r[0]), e, sticky ? RESIDUE_LT_HALF : RESIDUE_EXACT, rounding, ctxnull);
 }
