@@ -38,11 +38,11 @@ static D128 trig(TrigFunction fn, D128 x, Round rounding, Context *ctxnull) {
         return d128_zero(neg, 0);
     }
     U128 cx = d128_u128(x);
-    u128 c = u128_of((uint64_t)cx.dw1, (uint64_t)cx.dw0);
+    u128 c = wordsToUnsigned128((uint64_t)cx.dw1, (uint64_t)cx.dw0);
     int q = d128_qExp(x);
     int n = digitLen_u128((uint64_t)cx.dw0, (uint64_t)cx.dw1);
     if (q + n <= -20) { // 1 - x^2/2, or x and a term in x^3
-        if (fn == TRIG_FUNCTION_COS) { return fixedNudge(false, u128_of(0, 1), 0, false, rounding, ctxnull); }
+        if (fn == TRIG_FUNCTION_COS) { return fixedNudge(false, wordsToUnsigned128(0, 1), 0, false, rounding, ctxnull); }
         return fixedNudge(neg, c, q, fn == TRIG_FUNCTION_TAN, rounding, ctxnull);
     }
     D128 r;

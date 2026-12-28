@@ -53,13 +53,13 @@ static bool W(round)(Base2Float v, int safe, Round rounding, Context *ctxnull, D
         uint64_t o[BN + 2], a[BN + 2] = {0};
         for (int i = 0; i < BN; i++) { a[i] = y.w[i]; }
         // the value is a / 2^(64 BN - y.e): the integer, and the 256 bits below it
-        words_shr(o, 6, a, BN, (64 * BN - y.e - 256 < 0) ? 0 : 64 * BN - y.e - 256);
-        u128 z = u128_of(o[5], o[4]);
-        if (!u128_lt(z, fixed_ten(34))) {
+        wordsShiftRight(o, 6, a, BN, (64 * BN - y.e - 256 < 0) ? 0 : 64 * BN - y.e - 256);
+        u128 z = wordsToUnsigned128(o[5], o[4]);
+        if (!u128_lt(z, fixedTen(34))) {
             d++;
             continue;
         }
-        if (u128_lt(z, ten33())) {
+        if (u128_lt(z, fixedTen(33))) {
             d--;
             continue;
         }
@@ -91,7 +91,7 @@ static bool W(hyperbolic)(HyperbolicFunction fn, bool neg, u128 c, int q, Round 
         v = (fn == HYPERBOLIC_FUNCTION_TANH) ? W(div)(diff, sum) : W(scale)((fn == HYPERBOLIC_FUNCTION_SINH) ? diff : sum, -1);
     } else {
         // |x - 1| exactly, for x near 1
-        u128 unit = ((q <= 0) && (q >= -34)) ? fixed_ten(-q) : u128_of(0, 0);
+        u128 unit = ((q <= 0) && (q >= -34)) ? fixedTen(-q) : wordsToUnsigned128(0, 0);
         Base2Float less = !u128_is0(unit)
                       ? W(pow10)(W(of128)(u128_lt(unit, c) ? u128_sub(c, unit) : u128_sub(unit, c)), q)
                       : W(sub)(x, one);
@@ -133,7 +133,7 @@ static bool W(trigPi)(TrigPiFunction fn, bool neg, u128 n, int k, int a, Round r
 static Base2Float W(turns)(u128 c, int q, bool plusHalf, bool *odd, bool *above, Base2Float *toHalf) {
     uint64_t w[BASE2_FLOAT_INV_PI_WORDS + 2], cw[2] = {u128_lo(c), u128_hi(c)};
     int n = BN + 7 + ((q > 0) ? q * 10 / 192 + 1 : 0); // log2(10) / 64 is below 10 / 192
-    words_mul(w, BASE2_FLOAT_INV_PI + BASE2_FLOAT_INV_PI_WORDS - n, n, cw, 2);
+    wordsMultiply(w, BASE2_FLOAT_INV_PI + BASE2_FLOAT_INV_PI_WORDS - n, n, cw, 2);
     for (; q < 0; q += 19) {
         int t = (q > -19) ? -q : 19;
         uint64_t r = 0;
@@ -151,9 +151,9 @@ static Base2Float W(turns)(u128 c, int q, bool plusHalf, bool *odd, bool *above,
     if (plusHalf) { w[n] += addCarry64(0, w[n - 1], UINT64_C(1) << 63, &w[n - 1]); }
     *odd = (w[n] & 1) != 0;
     *above = (w[n - 1] >> 63) != 0;
-    if (*above) { words_negate(w, n); }
+    if (*above) { wordsNegate(w, n); }
     Base2Float d = W(norm)(w, n, 0, false);
-    words_negate(w, n);
+    wordsNegate(w, n);
     w[n - 1] ^= UINT64_C(1) << 63;
     *toHalf = W(norm)(w, n, 0, false);
     return d;
@@ -195,7 +195,7 @@ static bool W(angle)(ArcFunction fn, bool pi, bool neg, bool left, u128 yc, int 
         u128 c = (fn == ARC_FUNCTION_ASIN) ? yc : xc;
         int q = (fn == ARC_FUNCTION_ASIN) ? yq : xq;
         Base2Float less = W(sub)(one, a);
-        if ((q <= 0) && (q >= -34)) { less = W(pow10)(W(of128)(u128_sub(fixed_ten(-q), c)), q); } // exact, near 1
+        if ((q <= 0) && (q >= -34)) { less = W(pow10)(W(of128)(u128_sub(fixedTen(-q), c)), q); } // exact, near 1
         Base2Float root = W(sqrt)(W(mul)(less, W(add)(one, a)));
         if (fn == ARC_FUNCTION_ASIN) {
             x = root;

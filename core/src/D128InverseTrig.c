@@ -8,7 +8,7 @@
 #include "D128LogBScaleB.h"       // d128_fromInt64QExp_ctxnull
 #include "Finalize.h"             // finalize_128_ctxnull
 #include "FixedPointElementary.h" // fixedNudge
-#include "FixedPointExpLog.h"     // u128, fixed_ten
+#include "FixedPointExpLog.h"     // u128, fixedTen
 #include "FixedPointTrig.h"       // fixedPointAngle, fixedPointArcSinCos
 #include "FixedPointTrigTables.h" // TRIG_DEC_*
 #include "InvalidCause.h"
@@ -48,11 +48,11 @@ static bool quotient(u128 yc, int yq, u128 xc, int xq, u128 *zOut, int *eOut) {
     int ny = 0;
     for (u128 t = yc; !u128_is0(t); ny++) {
         uint64_t r;
-        u128 q = u128_divPow10(t, 1, &r);
+        u128 q = unsignedDividePow10(t, 1, &r);
         digits[ny] = (unsigned)r;
         t = q;
     }
-    u128 z = u128_of(0, 0), r = u128_of(0, 0), limit = fixed_ten(35);
+    u128 z = wordsToUnsigned128(0, 0), r = wordsToUnsigned128(0, 0), limit = fixedTen(35);
     int e = yq - xq;
     for (int i = ny - 1;; i--) {
         unsigned d = 0;
@@ -79,7 +79,7 @@ static bool quotient(u128 yc, int yq, u128 xc, int xq, u128 *zOut, int *eOut) {
 // z 10^e, a little more (when !exact: z is y/x cut short) or a little less (exact: z less 1 and
 // above a half), rounded.
 static D128 quotientRounded(bool neg, u128 z, int e, bool exactQ, Round rounding, Context *ctxnull) {
-    if (exactQ) { z = u128_sub(z, u128_of(0, 1)); }
+    if (exactQ) { z = u128_sub(z, wordsToUnsigned128(0, 1)); }
     U128 coeff = {.dw0 = (int64_t)u128_lo(z), .dw1 = (int64_t)u128_hi(z)};
     return finalize_128_ctxnull(neg, e, coeff, exactQ ? RESIDUE_GT_HALF : RESIDUE_LT_HALF, rounding, ctxnull);
 }
@@ -91,12 +91,12 @@ static D128 angle(bool pi, bool neg, bool left, u128 yc, int yq, u128 xc, int xq
     int delta = (yq + ny) - (xq + nx); // y/x in (10^(delta - 1), 10^(delta + 1))
     D128 r;
     if (delta >= 40) { // pi/2 less (or, left, more) x/y, below 10^-39
-        if (pi) { return fixedNudge(neg, u128_of(0, 5), -1, left, rounding, ctxnull); }
+        if (pi) { return fixedNudge(neg, wordsToUnsigned128(0, 5), -1, left, rounding, ctxnull); }
         return halfPi(neg, rounding, ctxnull);
     }
     if (delta <= -40) { // y/x below 10^-39
         if (left) { // pi less it
-            if (pi) { return fixedNudge(neg, u128_of(0, 1), 0, false, rounding, ctxnull); }
+            if (pi) { return fixedNudge(neg, wordsToUnsigned128(0, 1), 0, false, rounding, ctxnull); }
             return fullPi(neg, rounding, ctxnull);
         }
         if (!pi) { // y/x less a relative 10^-78 at most: 36 digits leave it on the same side of each half
@@ -140,13 +140,13 @@ static D128 arcTangent(bool pi, D128 x, Round rounding, Context *ctxnull) {
     if (d128_isInfinite(x)) { return pi ? exact(neg, 5, -1, ctxnull) : halfPi(neg, rounding, ctxnull); } // 9.2.1
     if (d128_isZero(x)) { return d128_zero(neg, 0); }
     U128 cx = d128_u128(x);
-    u128 c = u128_of((uint64_t)cx.dw1, (uint64_t)cx.dw0);
+    u128 c = wordsToUnsigned128((uint64_t)cx.dw1, (uint64_t)cx.dw0);
     int q = d128_qExp(x), n = digitLen_u128((uint64_t)cx.dw0, (uint64_t)cx.dw1);
-    if (pi && (q + n == 1) && (q <= 0) && !u128_lt(c, fixed_ten(n - 1)) && !u128_lt(fixed_ten(n - 1), c)) {
+    if (pi && (q + n == 1) && (q <= 0) && !u128_lt(c, fixedTen(n - 1)) && !u128_lt(fixedTen(n - 1), c)) {
         return exact(neg, 25, -2, ctxnull); // atanPi(+-1)
     }
     if (!pi && (q + n <= -20)) { return fixedNudge(neg, c, q, false, rounding, ctxnull); } // x - x^3/3
-    return angle(pi, neg, false, c, q, u128_of(0, 1), 0, rounding, ctxnull);
+    return angle(pi, neg, false, c, q, wordsToUnsigned128(0, 1), 0, rounding, ctxnull);
 }
 
 // asin, acos or their half-revolution forms
@@ -166,10 +166,10 @@ static D128 arcSineCosine(bool acos, bool pi, D128 x, Round rounding, Context *c
         return pi ? exact(false, 5, -1, ctxnull) : halfPi(false, rounding, ctxnull);
     }
     U128 cx = d128_u128(x);
-    u128 c = u128_of((uint64_t)cx.dw1, (uint64_t)cx.dw0);
+    u128 c = wordsToUnsigned128((uint64_t)cx.dw1, (uint64_t)cx.dw0);
     int q = d128_qExp(x), n = digitLen_u128((uint64_t)cx.dw0, (uint64_t)cx.dw1), sci = q + n;
     if (sci >= 1) { // |x| at least 1
-        if ((sci > 1) || (q > 0) || u128_lt(fixed_ten(n - 1), c)) {
+        if ((sci > 1) || (q > 0) || u128_lt(fixedTen(n - 1), c)) {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, INVALID_CAUSE_OUTSIDE_DOMAIN, D128_QNAN0);
         }
         if (!acos) { return pi ? exact(neg, 5, -1, ctxnull) : halfPi(neg, rounding, ctxnull); } // +-1
@@ -178,7 +178,7 @@ static D128 arcSineCosine(bool acos, bool pi, D128 x, Round rounding, Context *c
     }
     if (acos) {
         if (sci <= -36) { // pi/2 less x, x below a thousandth of a unit of pi/2's last digit
-            if (pi) { return fixedNudge(false, u128_of(0, 5), -1, neg, rounding, ctxnull); }
+            if (pi) { return fixedNudge(false, wordsToUnsigned128(0, 5), -1, neg, rounding, ctxnull); }
             return halfPi(false, rounding, ctxnull);
         }
     } else if (!pi && (sci <= -20)) {
@@ -186,23 +186,23 @@ static D128 arcSineCosine(bool acos, bool pi, D128 x, Round rounding, Context *c
     } else if (pi && (sci <= -40)) { // x / pi: as atanPi, the terms in x^3 below 10^-78 of it
         int qs = -40 - n, e10 = q - qs;
         D128 r;
-        if (fixedPointAngle(true, neg, false, c, u128_of(0, 1), qs, e10, rounding, ctxnull, &r)) { return r; }
-        return base2FloatAngle(ARC_FUNCTION_ASIN, true, neg, false, c, q, u128_of(0, 0), 0, rounding, ctxnull);
+        if (fixedPointAngle(true, neg, false, c, wordsToUnsigned128(0, 1), qs, e10, rounding, ctxnull, &r)) { return r; }
+        return base2FloatAngle(ARC_FUNCTION_ASIN, true, neg, false, c, q, wordsToUnsigned128(0, 0), 0, rounding, ctxnull);
     }
     D128 r;
     if (fixedPointArcSinCos(acos, pi, neg, c, q, rounding, ctxnull, &r)) { return r; }
-    if (!acos && !pi && (sci <= -3) && fixedPointArcNearZero(true, neg, c, u128_of(0, 1), q, rounding, ctxnull, &r)) {
+    if (!acos && !pi && (sci <= -3) && fixedPointArcNearZero(true, neg, c, wordsToUnsigned128(0, 1), q, rounding, ctxnull, &r)) {
         return r;
     }
-    if (acos) { return base2FloatAngle(ARC_FUNCTION_ACOS, pi, false, neg, u128_of(0, 0), 0, c, q, rounding, ctxnull); }
-    return base2FloatAngle(ARC_FUNCTION_ASIN, pi, neg, false, c, q, u128_of(0, 0), 0, rounding, ctxnull);
+    if (acos) { return base2FloatAngle(ARC_FUNCTION_ACOS, pi, false, neg, wordsToUnsigned128(0, 0), 0, c, q, rounding, ctxnull); }
+    return base2FloatAngle(ARC_FUNCTION_ASIN, pi, neg, false, c, q, wordsToUnsigned128(0, 0), 0, rounding, ctxnull);
 }
 
 // c 10^k, below 10^34
 static u128 scaleTen(u128 c, int k) {
     for (; k > 0; k -= 19) {
         uint64_t t = p10lo((k < 19) ? k : 19);
-        c = u128_add(u128_mul64(u128_lo(c), t), u128_of(u128_hi(c) * t, 0));
+        c = u128_add(u128_mul64(u128_lo(c), t), wordsToUnsigned128(u128_hi(c) * t, 0));
     }
     return c;
 }
@@ -238,7 +238,7 @@ static D128 arcTangent2(bool pi, D128 y, D128 x, Round rounding, Context *ctxnul
     }
     if (xzero) { return pi ? exact(neg, 5, -1, ctxnull) : halfPi(neg, rounding, ctxnull); }
     U128 cy = d128_u128(y), cx = d128_u128(x);
-    u128 yc = u128_of((uint64_t)cy.dw1, (uint64_t)cy.dw0), xc = u128_of((uint64_t)cx.dw1, (uint64_t)cx.dw0);
+    u128 yc = wordsToUnsigned128((uint64_t)cy.dw1, (uint64_t)cy.dw0), xc = wordsToUnsigned128((uint64_t)cx.dw1, (uint64_t)cx.dw0);
     int yq = d128_qExp(y), xq = d128_qExp(x);
     if (pi) { // |y| = |x|: +-1/4 or +-3/4
         int ny = digitLen_u128(u128_lo(yc), u128_hi(yc)), nx = digitLen_u128(u128_lo(xc), u128_hi(xc));

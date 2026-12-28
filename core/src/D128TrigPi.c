@@ -7,7 +7,7 @@
 #include "CalcBitLenDigitLen.h"  // digitLen_u128
 #include "D128LogBScaleB.h"      // d128_fromInt64QExp_ctxnull
 #include "FixedPointElementary.h" // fixedNudge
-#include "FixedPointExpLog.h"    // u128, fixed_ten
+#include "FixedPointExpLog.h"    // u128, fixedTen
 #include "FixedPointTrig.h"      // fixedPointTrigPi
 #include "InvalidCause.h"
 #include "Round05Up.h"
@@ -23,7 +23,7 @@
 static D128 kernel(TrigPiFunction fn, bool neg, u128 n, int k, int a, Round rounding, Context *ctxnull) {
     if ((fn == TRIG_PI_FUNCTION_COS) && (digitLen_u128(u128_lo(n), u128_hi(n)) - k <= -18)) {
         // cos pi g = 1 - (pi g)^2/2 + ..., g below 10^-18: less than a tenth of a unit below 1
-        return fixedNudge(neg, u128_of(0, 1), 0, false, rounding, ctxnull);
+        return fixedNudge(neg, wordsToUnsigned128(0, 1), 0, false, rounding, ctxnull);
     }
     D128 r;
     if (fixedPointTrigPi(fn, neg, n, k, a, rounding, ctxnull, &r)) { return r; }
@@ -46,7 +46,7 @@ static D128 trigPi(TrigPiFunction fn, D128 x, Round rounding, Context *ctxnull) 
     if (d128_isInfinite(x)) { return ctxSignalInvalidOperation_ctxnull(ctxnull, INVALID_CAUSE_OUTSIDE_DOMAIN, D128_QNAN0); }
     bool xneg = d128_signFlag(x);
     U128 cx = d128_u128(x);
-    u128 c = u128_of((uint64_t)cx.dw1, (uint64_t)cx.dw0);
+    u128 c = wordsToUnsigned128((uint64_t)cx.dw1, (uint64_t)cx.dw0);
     int k = -d128_qExp(x);
     if (u128_is0(c) || (k <= 0)) { // an integer: its multiples of 10 are even
         bool odd = (k == 0) && ((u128_lo(c) & 1) != 0);
@@ -58,7 +58,7 @@ static D128 trigPi(TrigPiFunction fn, D128 x, Round rounding, Context *ctxnull) 
     }
     // |x| = m + lo / 10^k, m odd or even
     bool odd;
-    u128 d = fixed_ten(k), lo = fixedFractionOfTen(c, k, &odd);
+    u128 d = fixedTen(k), lo = fixedFractionOfTen(c, k, &odd);
     if (u128_is0(lo)) {
         if (fn == TRIG_PI_FUNCTION_COS) { return one(odd, ctxnull); }
         return d128_zero((fn == TRIG_PI_FUNCTION_TAN) ? (xneg != odd) : xneg, 0);
