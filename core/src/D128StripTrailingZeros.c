@@ -18,13 +18,13 @@ D128 d128_stripTrailingZeros_ctx(D128 x, int maxToStrip, Context *ctx) {
 D128 stripTrailingZerosImpl(D128 x, int maxToStrip, Context *ctxnull) {
     D128_CANONICAL_ENTRY1(x, stripTrailingZerosImpl(x, maxToStrip, ctxnull), D128_SPECIALS_IN_BODY);
     (void)ctxnull;
-    if (d128_isNAN(x)) {
+    if (d128_isNaN(x)) {
         return ctxNanOperand1_ctxnull(NULL, x); // propagate, sNaN quieted, no flag
     }
-    if (d128_isINF(x)) {
+    if (d128_isInfinite(x)) {
         return x;
     }
-    if (d128_isZER(x)) {
+    if (d128_isZero(x)) {
         return d128_zero(d128_signFlag(x), 0);
     }
     if (maxToStrip <= 0) {

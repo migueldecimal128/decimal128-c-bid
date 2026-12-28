@@ -30,16 +30,16 @@ static D128 hyperbolic(WideHyperbolic fn, D128 x, Round rounding, Context *ctxnu
         D128 t = hyperbolic(fn, x, ROUND_TOWARD_ZERO, &tz);
         return round05Up_finish_ctxnull(t, &local, ctxnull);
     }
-    if (d128_isNAN(x)) { return ctxNanOperand1_ctxnull(ctxnull, x); }
+    if (d128_isNaN(x)) { return ctxNanOperand1_ctxnull(ctxnull, x); }
     bool neg = d128_signFlag(x);
-    if (d128_isINF(x)) {
+    if (d128_isInfinite(x)) {
         if ((fn == WIDE_ATANH) || ((fn == WIDE_ACOSH) && neg)) {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, INVALID_CAUSE_OUTSIDE_DOMAIN, D128_QNAN0);
         }
         if (fn == WIDE_TANH) { return d128_fromInt64QExp_ctxnull(neg ? -1 : 1, 0, ctxnull); }
         return ((fn == WIDE_COSH) || !neg) ? D128_POS_INFINITY : D128_NEG_INFINITY;
     }
-    if (d128_isZER(x)) {
+    if (d128_isZero(x)) {
         if (fn == WIDE_COSH) { return d128_fromInt64QExp_ctxnull(1, 0, ctxnull); }
         if (fn == WIDE_ACOSH) {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, INVALID_CAUSE_OUTSIDE_DOMAIN, D128_QNAN0);

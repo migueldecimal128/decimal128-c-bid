@@ -213,7 +213,7 @@ static void test_predicatesAndScalars(void) {
         CHECK(d128_toInt64TowardZero_ctxnull(mc, NULL) == d128_toInt64TowardZero_ctxnull(m, NULL), "toInt64 mutant %d", i);
         CHECK(d128_fitsInt64(mc) == d128_fitsInt64(m), "fitsInt64 mutant %d", i);
         CHECK(d128_ieeeClass(mc) == d128_ieeeClass(m), "ieeeClass mutant %d", i);
-        CHECK(d128_isZER(mc) == d128_isZER(m), "isZER mutant %d", i);
+        CHECK(d128_isZero(mc) == d128_isZero(m), "isZero mutant %d", i);
         CHECK(hashKey_equal(d128_hashKey(mc), d128_hashKey(m)), "hashKey mutant %d", i);
         U128 dm = dpd128Encode(m), dmc = dpd128Encode(mc);
         CHECK(dm.dw0 == dmc.dw0 && dm.dw1 == dmc.dw1, "dpd128Encode mutant %d", i);

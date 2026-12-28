@@ -37,7 +37,7 @@ inline GateResult gate_binary_class(const char* op, const char* cls,
         g.checked++;
 
         // NaN-payload-agnostic: both NaN => agree.
-        if (d128_isNAN(bench::libbid_to_d128(lr)) && d128_isNAN(dr)) continue;
+        if (d128_isNaN(bench::libbid_to_d128(lr)) && d128_isNaN(dr)) continue;
 
         if (!d128_bitwiseEQ(bench::libbid_to_d128(lr), dr)) {
             g.mismatch++;

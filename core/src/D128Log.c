@@ -67,8 +67,8 @@ D128 d128_log10_rnd_ctxnull(D128 x, Round rounding, Context *ctxnull) {
 // finite x goes to logImplFNZ.
 static D128 logDispatch(D128 x, int base, Round rounding, Context *ctxnull) {
     D128_CANONICAL_ENTRY1(x, logDispatch(x, base, rounding, ctxnull), D128_SPECIALS_IN_BODY);
-    if (d128_isFIN(x)) {
-        if (d128_isZER(x)) {
+    if (d128_isFinite(x)) {
+        if (d128_isZero(x)) {
             return ctxSignalDivByZero_ctxnull(ctxnull, true); // log(+-0) = -inf
         }
         if (d128_signFlag(x)) {
@@ -79,10 +79,10 @@ static D128 logDispatch(D128 x, int base, Round rounding, Context *ctxnull) {
         }
         return logImplFNZ(x, base, rounding, ctxnull);
     }
-    if (d128_isNAN(x)) {
+    if (d128_isNaN(x)) {
         return ctxNanOperand1_ctxnull(ctxnull, x);
     }
-    verify("", d128_isINF(x));
+    verify("", d128_isInfinite(x));
     if (d128_signFlag(x)) {
         return ctxSignalInvalidOperation_ctxnull(ctxnull, INVALID_CAUSE_LOG_OF_NEG_NUMBER, D128_QNAN0);
     }

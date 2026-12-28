@@ -79,8 +79,8 @@ PRIM_NOINLINE D128 d128_add_slow_rnd_ctxnull(D128 x, D128 y, Round rounding, Con
         return d128_fromPackedQExpCoeff(resultQExpAndSignBit,
                                         fromLoHi_128_64x64(ds.diffDw0, ds.diffDw1));
     }
-    if (d128_isZERGivenFiniteCanonical(x)) {
-        if (d128_isZERGivenFiniteCanonical(y)) {
+    if (d128_isZeroGivenFiniteCanonical(x)) {
+        if (d128_isZeroGivenFiniteCanonical(y)) {
             bool resultSign =
                 (d128_signFlag(x) && d128_signFlag(y))
                 || (d128_signFlag(x) != d128_signFlag(y) && rounding == ROUND_TOWARD_NEGATIVE);
@@ -88,7 +88,7 @@ PRIM_NOINLINE D128 d128_add_slow_rnd_ctxnull(D128 x, D128 y, Round rounding, Con
         }
         return preferMinimumQExp_exact(y, d128_qExp(x));
     }
-    if (d128_isZERGivenFiniteCanonical(y)) {
+    if (d128_isZeroGivenFiniteCanonical(y)) {
         return preferMinimumQExp_exact(x, d128_qExp(y));
     }
     return addFnzFnz_rnd_ctxnull(x, y, rounding, ctxnull);
@@ -207,13 +207,13 @@ static D128 addFnzFnzUnalignedUnlikeSign_rnd_ctxnull(D128 x, D128 y, Round round
 }
 
 static D128 addNonFinite_rnd_ctxnull(D128 x, D128 y, Context *ctxnull) {
-    if (d128_isNAN(x) || d128_isNAN(y)) {
+    if (d128_isNaN(x) || d128_isNaN(y)) {
         return ctxNanOperand2_ctxnull(ctxnull, x, y);
     }
     // at least one is infinite
-    verify("", d128_isINF(x) || d128_isINF(y));
-    if (d128_isFIN(x)) { return y; }
-    if (d128_isFIN(y)) { return x; }
+    verify("", d128_isInfinite(x) || d128_isInfinite(y));
+    if (d128_isFinite(x)) { return y; }
+    if (d128_isFinite(y)) { return x; }
     if (d128_signFlag(x) == d128_signFlag(y)) { return x; }
     return ctxSignalInvalidOperation_ctxnull(ctxnull, INVALID_CAUSE_MAGNITUDE_SUBTRACTION_OF_INFINITIES, D128_QNAN0);
 }

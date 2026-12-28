@@ -31,9 +31,9 @@ static void test_coefficientAndExponent(void) {
     int64_t oneSae = d128_qExpAndSignBit(one);
     for (size_t i = 0; i < N_VALUES; i++) {
         D128 x = dec(VALUES[i]);
-        CHECK(d128_isSpecial(x) == d128_isNonFinite(x), "%s: isSpecial", VALUES[i]);
+        CHECK(d128_isSpecial(x) == d128_isNotFinite(x), "%s: isSpecial", VALUES[i]);
         int64_t sae = d128_qExpAndSignBit(x);
-        CHECK((d128_isSpecialTerm(sae) != 0) == d128_isNonFinite(x), "%s: isSpecialTerm", VALUES[i]);
+        CHECK((d128_isSpecialTerm(sae) != 0) == d128_isNotFinite(x), "%s: isSpecialTerm", VALUES[i]);
         CHECK(d128_saeFlipSign(sae, false) == sae, "%s: saeFlipSign(false)", VALUES[i]);
         CHECK(d128_saeFlipSign(sae, true) == d128_qExpAndSignBit(d128_negate(x)), "%s: saeFlipSign(true)", VALUES[i]);
         CHECK(((d128_rawHi64(x) & D128_HI64_SIGN) != 0) == d128_signFlag(x), "%s: D128_HI64_SIGN", VALUES[i]);

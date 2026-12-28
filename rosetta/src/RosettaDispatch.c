@@ -110,9 +110,9 @@ static Comparison754 parseCmp(const char *s) {
     rt_trim(s, t, sizeof t);
     if (rt_hasPrefix(t, "#")) {
         D128 d = rd_decodeExpectedDec(t, SRC_DECTEST);
-        if (d128_isNAN(d)) { return CMP754_UNORDERED; }
-        if (d128_isZER(d)) { return CMP754_EQ; }
-        return (d128_isNegative(d)) ? CMP754_LT : CMP754_GT;
+        if (d128_isNaN(d)) { return CMP754_UNORDERED; }
+        if (d128_isZero(d)) { return CMP754_EQ; }
+        return (d128_isSignMinus(d)) ? CMP754_LT : CMP754_GT;
     }
     if (strcmp(t, "-1") == 0) { return CMP754_LT; }
     if (strcmp(t, "0") == 0) { return CMP754_EQ; }
@@ -156,7 +156,7 @@ static DispatchResult decBinary(const RosettaCase *tc, D128 observed, D128 x, D1
 // NaN c propagates unchanged (CairoVectorsWorkOrder.md D-1 (a); 754-2019 §6.3
 // leaves a NaN result's sign unspecified, and the corpus expects the operand's).
 D128 rdisp_fmsAddend(D128 c) {
-    return d128_isNAN(c) ? c : d128_negate(c);
+    return d128_isNaN(c) ? c : d128_negate(c);
 }
 
 // A D128-returning ternary arm (fma): intel ternary NaN-payload normalize.
@@ -247,14 +247,14 @@ DispatchResult rdisp_run(const RosettaCase *tc, Context *ctx) {
     // Unary predicates -> Bool (quiet, no ctx). These are the arms Phase B Core
     // already provides; the rest light up as later Core phases land.
     case OP_d128_isFinite:    return predicate(d128_isFinite(op0(tc, ctx)), tc->resultStr);
-    case OP_d128_isInf:       return predicate(d128_isINF(op0(tc, ctx)), tc->resultStr);
-    case OP_d128_isNaN:       return predicate(d128_isNAN(op0(tc, ctx)), tc->resultStr);
-    case OP_d128_isQNaN:      return predicate(d128_isQNAN(op0(tc, ctx)), tc->resultStr);
+    case OP_d128_isInf:       return predicate(d128_isInfinite(op0(tc, ctx)), tc->resultStr);
+    case OP_d128_isNaN:       return predicate(d128_isNaN(op0(tc, ctx)), tc->resultStr);
+    case OP_d128_isQNaN:      return predicate(d128_isQuietNaN(op0(tc, ctx)), tc->resultStr);
     case OP_d128_isNormal:    return predicate(d128_isNormal(op0(tc, ctx)), tc->resultStr);
-    case OP_d128_isSignaling: return predicate(d128_isSNAN(op0(tc, ctx)), tc->resultStr);
-    case OP_d128_isSigned:    return predicate(d128_isNegative(op0(tc, ctx)), tc->resultStr);
+    case OP_d128_isSignaling: return predicate(d128_isSignaling(op0(tc, ctx)), tc->resultStr);
+    case OP_d128_isSigned:    return predicate(d128_isSignMinus(op0(tc, ctx)), tc->resultStr);
     case OP_d128_isSubnormal: return predicate(d128_isSubnormal(op0(tc, ctx)), tc->resultStr);
-    case OP_d128_isZero:      return predicate(d128_isZER(op0(tc, ctx)), tc->resultStr);
+    case OP_d128_isZero:      return predicate(d128_isZero(op0(tc, ctx)), tc->resultStr);
 
     // Binary IEEE 754 compare predicates -> Bool (ctx). Phase D compare.
     case OP_d128_isEqual_ctx:

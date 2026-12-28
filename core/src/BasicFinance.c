@@ -32,7 +32,7 @@ D128 d128_effectiveAnnualRate_tte(D128 nominalRate, int timesPerYear) {
 }
 
 D128 d128_mortgagePayment_tte(D128 principal, D128 periodicRate, int numPayments) {
-    if (d128_isZER(periodicRate)) {
+    if (d128_isZero(periodicRate)) {
         return d128_divide_tte(principal, d128_fromInt64(numPayments));
     }
     D128 factor = d128_compound_tte(periodicRate, numPayments); // (1+r)^n
@@ -63,7 +63,7 @@ void d128_amortizationSchedule_tte(D128 principal, D128 periodicRate, int numPay
 }
 
 D128 d128_presentValueAnnuity_tte(D128 payment, D128 periodicRate, int numPeriods) {
-    if (d128_isZER(periodicRate)) {
+    if (d128_isZero(periodicRate)) {
         return d128_multiply_tte(payment, d128_fromInt64(numPeriods));
     }
     D128 discount = d128_divide_tte(FIN_ONE, d128_compound_tte(periodicRate, numPeriods));
@@ -72,7 +72,7 @@ D128 d128_presentValueAnnuity_tte(D128 payment, D128 periodicRate, int numPeriod
 }
 
 D128 d128_futureValueAnnuity_tte(D128 payment, D128 periodicRate, int numPeriods) {
-    if (d128_isZER(periodicRate)) {
+    if (d128_isZero(periodicRate)) {
         return d128_multiply_tte(payment, d128_fromInt64(numPeriods));
     }
     D128 growth = d128_subtract_tte(d128_compound_tte(periodicRate, numPeriods), FIN_ONE);
@@ -127,7 +127,7 @@ D128 d128_irr_tte(const D128 *cashFlows, int count, D128 guess, D128 tolerance, 
             divisor = d128_multiply_tte(divisor, onePlusR);
             t += 1;
         }
-        if (d128_isZER(npvDeriv)) {
+        if (d128_isZero(npvDeriv)) {
             return D128_QNAN0;
         }
         D128 step = d128_divide_tte(npvVal, npvDeriv);
@@ -153,7 +153,7 @@ D128 d128_mirr_tte(const D128 *cashFlows, int count, D128 financeRate, D128 rein
         }
         t += 1;
     }
-    verify("mirr: no negative cash flows found", !d128_isZER(pvNeg));
+    verify("mirr: no negative cash flows found", !d128_isZero(pvNeg));
     D128 ratio = d128_divide_tte(fvPos, d128_negate(pvNeg));
     return d128_subtract_tte(d128_rootn_tte(ratio, count - 1), FIN_ONE);
 }

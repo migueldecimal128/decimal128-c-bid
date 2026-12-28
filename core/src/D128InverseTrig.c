@@ -134,10 +134,10 @@ static D128 arcTangent(bool pi, D128 x, Round rounding, Context *ctxnull) {
         D128 t = arcTangent(pi, x, ROUND_TOWARD_ZERO, &tz);
         return round05Up_finish_ctxnull(t, &local, ctxnull);
     }
-    if (d128_isNAN(x)) { return ctxNanOperand1_ctxnull(ctxnull, x); }
+    if (d128_isNaN(x)) { return ctxNanOperand1_ctxnull(ctxnull, x); }
     bool neg = d128_signFlag(x);
-    if (d128_isINF(x)) { return pi ? exact(neg, 5, -1, ctxnull) : halfPi(neg, rounding, ctxnull); } // 9.2.1
-    if (d128_isZER(x)) { return d128_zero(neg, 0); }
+    if (d128_isInfinite(x)) { return pi ? exact(neg, 5, -1, ctxnull) : halfPi(neg, rounding, ctxnull); } // 9.2.1
+    if (d128_isZero(x)) { return d128_zero(neg, 0); }
     U128 cx = d128_u128(x);
     u128 c = u128_of((uint64_t)cx.dw1, (uint64_t)cx.dw0);
     int q = d128_qExp(x), n = digitLen_u128((uint64_t)cx.dw0, (uint64_t)cx.dw1);
@@ -157,10 +157,10 @@ static D128 arcSineCosine(bool acos, bool pi, D128 x, Round rounding, Context *c
         D128 t = arcSineCosine(acos, pi, x, ROUND_TOWARD_ZERO, &tz);
         return round05Up_finish_ctxnull(t, &local, ctxnull);
     }
-    if (d128_isNAN(x)) { return ctxNanOperand1_ctxnull(ctxnull, x); }
-    if (d128_isINF(x)) { return ctxSignalInvalidOperation_ctxnull(ctxnull, INVALID_CAUSE_OUTSIDE_DOMAIN, D128_QNAN0); }
+    if (d128_isNaN(x)) { return ctxNanOperand1_ctxnull(ctxnull, x); }
+    if (d128_isInfinite(x)) { return ctxSignalInvalidOperation_ctxnull(ctxnull, INVALID_CAUSE_OUTSIDE_DOMAIN, D128_QNAN0); }
     bool neg = d128_signFlag(x);
-    if (d128_isZER(x)) {
+    if (d128_isZero(x)) {
         if (!acos) { return d128_zero(neg, 0); }
         return pi ? exact(false, 5, -1, ctxnull) : halfPi(false, rounding, ctxnull);
     }
@@ -215,9 +215,9 @@ static D128 arcTangent2(bool pi, D128 y, D128 x, Round rounding, Context *ctxnul
         D128 t = arcTangent2(pi, y, x, ROUND_TOWARD_ZERO, &tz);
         return round05Up_finish_ctxnull(t, &local, ctxnull);
     }
-    if (d128_isNAN(y) || d128_isNAN(x)) { return ctxNanOperand2_ctxnull(ctxnull, y, x); }
+    if (d128_isNaN(y) || d128_isNaN(x)) { return ctxNanOperand2_ctxnull(ctxnull, y, x); }
     bool neg = d128_signFlag(y), left = d128_signFlag(x);
-    bool yinf = d128_isINF(y), xinf = d128_isINF(x), yzero = !yinf && d128_isZER(y), xzero = !xinf && d128_isZER(x);
+    bool yinf = d128_isInfinite(y), xinf = d128_isInfinite(x), yzero = !yinf && d128_isZero(y), xzero = !xinf && d128_isZero(x);
     // 9.2.1's special cases: constants, inexact unless 0 in radians, exact in half-revolutions
     if (yzero) {
         if (!left) { return d128_zero(neg, 0); }

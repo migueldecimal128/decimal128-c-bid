@@ -61,9 +61,9 @@ D128 d128_pow_rnd_ctxnull(D128 x, D128 y, Round rounding, Context *ctxnull) {
     }
 
     // NaN operands (y is not an exact integer here).
-    if (d128_isNAN(x) || d128_isNAN(y)) {
+    if (d128_isNaN(x) || d128_isNaN(y)) {
         // pow(1, qNaN) = 1 with no exception (IEEE 754-2019 §9.2).
-        if (d128_isFNZ(x) && !d128_signFlag(x) && d128_isQNAN(y) &&
+        if (d128_isFiniteNonzero(x) && !d128_signFlag(x) && d128_isQuietNaN(y) &&
             cmpMagFnzFnz(x, D128_POW_ONE) == 0) {
             return d128_fromInt64(1);
         }
@@ -71,18 +71,18 @@ D128 d128_pow_rnd_ctxnull(D128 x, D128 y, Round rounding, Context *ctxnull) {
     }
 
     // x, y finite or infinite; y is non-integer (so y may be inf).
-    if (d128_isZER(x)) {
-        if (d128_isINF(y)) {
+    if (d128_isZero(x)) {
+        if (d128_isInfinite(y)) {
             // pow(+-0, +-inf): y > 0 -> +0, y < 0 -> +inf (no divideByZero).
             return (d128_signFlag(y)) ? D128_POS_INFINITY : d128_zero(false, 0);
         }
         return powZerFnz(y, ctxnull);
     }
-    if (d128_isINF(x)) {
-        if (d128_isINF(y)) { return powFnzInf(x, y); }
+    if (d128_isInfinite(x)) {
+        if (d128_isInfinite(y)) { return powFnzInf(x, y); }
         return powInfFnz(y);
     }
-    if (d128_isINF(y)) {
+    if (d128_isInfinite(y)) {
         return powFnzInf(x, y);
     }
     return powFnzFnz(x, y, rounding, ctxnull);
@@ -93,18 +93,18 @@ D128 d128_pow_rnd_ctxnull(D128 x, D128 y, Round rounding, Context *ctxnull) {
 // A finite non-zero |x| != 1 is computed in multiple precision, as Go's math/decimal
 // does: by pown for |y| < 2^62, else as e^(y ln |x|).
 static D128 powHugeIntegerY(D128 x, D128 y, Round rounding, Context *ctxnull) {
-    if (d128_isNAN(x)) {
+    if (d128_isNaN(x)) {
         return ctxNanOperand2_ctxnull(ctxnull, x, y);
     }
     bool neg = d128_signFlag(x) && d128_isOddIntegral(y);
     bool yNeg = d128_signFlag(y);
-    if (d128_isZER(x)) {
+    if (d128_isZero(x)) {
         if (yNeg) {
             return ctxSignalDivByZero_ctxnull(ctxnull, neg);  // +-inf, divideByZero
         }
         return d128_zero(neg, d128_qExp(x) * 9999);           // pownZER's cohort (clamped)
     }
-    if (d128_isINF(x)) {
+    if (d128_isInfinite(x)) {
         return (yNeg) ? d128_zero(neg, 0) : d128_infinity(neg);
     }
     // |x| == 1: pown's cohort, clamp(y*Q(x), -33, 0); |y| >= 2^31 and Q(x) <= 0.
@@ -131,8 +131,8 @@ static D128 powInfFnz(D128 y) {
 
 // pow(x, +/-inf), x finite non-zero or +/-inf.
 static D128 powFnzInf(D128 x, D128 y) {
-    if (d128_isFNZ(x) && cmpMagFnzFnz(x, D128_POW_ONE) == 0) { return d128_fromInt64(1); }
-    bool xLessThanOne = d128_isFNZ(x) && d128_sciExp(x) < 0;
+    if (d128_isFiniteNonzero(x) && cmpMagFnzFnz(x, D128_POW_ONE) == 0) { return d128_fromInt64(1); }
+    bool xLessThanOne = d128_isFiniteNonzero(x) && d128_sciExp(x) < 0;
     bool yNeg = d128_signFlag(y);
     return (xLessThanOne != yNeg) ? d128_zero(false, 0) : D128_POS_INFINITY;
 }
@@ -154,8 +154,8 @@ static D128 powFnzFnz(D128 x, D128 y, Round rounding, Context *ctxnull) {
 }
 
 bool d128_isExactIntegral(D128 x) {
-    if (!d128_isFIN(x)) { return false; }
-    if (d128_isZER(x)) { return true; }
+    if (!d128_isFinite(x)) { return false; }
+    if (d128_isZero(x)) { return true; }
     int q = d128_qExp(x);
     if (q >= 0) { return true; }
     int drop = -q;

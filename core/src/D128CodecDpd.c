@@ -94,12 +94,12 @@ U128 dpd128Encode(D128 d) {
     // Source coefficient: finite -> raw binary coefficient; NaN -> raw payload;
     // Inf -> 0. One finite-style declet split then handles all three.
     U128 coeff;
-    if (d128_isFIN(d)) {
+    if (d128_isFinite(d)) {
         coeff = d128_u128(d);
-    } else if (d128_isNAN(d)) {
+    } else if (d128_isNaN(d)) {
         coeff = d128_nanPayload(d);
     } else {
-        verify("", d128_isINF(d));
+        verify("", d128_isInfinite(d));
         coeff.dw0 = 0;
         coeff.dw1 = 0;
     }
@@ -158,7 +158,7 @@ static int encodeSignAndGCombinationFieldDpd128(D128 d, int mostSigBcd4) {
     int sBit = d128_signBit(d);
     int gField;
 
-    if (d128_isFIN(d)) {
+    if (d128_isFinite(d)) {
         // Both zero and finite-non-zero take the same encoding path.
         verify("", mostSigBcd4 >= 0 && mostSigBcd4 <= 9);
         int biasedQExp = d128_qExp(d) + 6176;
@@ -172,11 +172,11 @@ static int encodeSignAndGCombinationFieldDpd128(D128 d, int mostSigBcd4) {
             gPrefix = 0x18 | (expMSB << 1) | (mostSigBcd4 & 0x1); // Case B: 110xx or 1110x
         }
         gField = (gPrefix << 12) | expLSB;
-    } else if (d128_isINF(d)) {
+    } else if (d128_isInfinite(d)) {
         gField = 0x1E << 12; // G0-G4 = 11110
     } else {
-        verify("", d128_isNAN(d));
-        int isSignaling = (d128_isSNAN(d)) ? 1 : 0;
+        verify("", d128_isNaN(d));
+        int isSignaling = (d128_isSignaling(d)) ? 1 : 0;
         gField = (0x1F << 12) | (isSignaling << 11); // G0-G4 = 11111, G5 = signaling
     }
     return (sBit << 17) | gField;

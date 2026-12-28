@@ -55,7 +55,7 @@ static void test_outOfRange(void) {
 
     // Overflow.
     x = d128_fromInt64QExp_ctxnull(1, 6200, &ctx);
-    CHECK(d128_isINF(x) && !d128_signFlag(x), "1e6200 is +inf");
+    CHECK(d128_isInfinite(x) && !d128_signFlag(x), "1e6200 is +inf");
     CHECK(flags_isSet(&fl, EXC754_OVERFLOW) && flags_isSet(&fl, EXC754_INEXACT), "1e6200 overflows");
 
     // Rounded below the subnormal range: 15e-6177 ties to 2e-6176.
@@ -66,9 +66,9 @@ static void test_outOfRange(void) {
 
     // Extreme exponents.
     x = d128_fromInt64QExp_ctxnull(-1, INT_MAX, NULL);
-    CHECK(d128_isINF(x) && d128_signFlag(x), "-1e(INT_MAX) is -inf");
+    CHECK(d128_isInfinite(x) && d128_signFlag(x), "-1e(INT_MAX) is -inf");
     x = d128_fromInt64QExp_ctxnull(1, INT_MIN, NULL);
-    CHECK(d128_isZER(x), "1e(INT_MIN) is 0");
+    CHECK(d128_isZero(x), "1e(INT_MIN) is 0");
 }
 
 static void test_matchesScaleB(void) {

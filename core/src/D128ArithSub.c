@@ -22,7 +22,7 @@ static int imin(int a, int b) { return (a < b) ? a : b; }
 // propagates, as subtract's own NaN rule says (y's sign is not flipped first);
 // otherwise add's non-finite path with y negated.
 static PRIM_NOINLINE D128 subtractNonFinite_rnd_ctxnull(D128 x, D128 y, Round rounding, Context *ctxnull) {
-    if (d128_isNAN(x) || d128_isNAN(y)) {
+    if (d128_isNaN(x) || d128_isNaN(y)) {
         return ctxNanOperand2_ctxnull(ctxnull, x, y);
     }
     return d128_add_rnd_ctxnull(x, d128_negate(y), rounding, ctxnull);
@@ -72,7 +72,7 @@ PRIM_NOINLINE D128 d128_subtract_slow_rnd_ctxnull(D128 x, D128 y, Round rounding
         }
     }
     D128 yNeg = d128_negate(y);
-    if (d128_isZERGivenFiniteCanonical(x) || d128_isZERGivenFiniteCanonical(yNeg)) {
+    if (d128_isZeroGivenFiniteCanonical(x) || d128_isZeroGivenFiniteCanonical(yNeg)) {
         return d128_add_rnd_ctxnull(x, yNeg, rounding, ctxnull);
     }
     return addFnzFnz_rnd_ctxnull(x, yNeg, rounding, ctxnull);
@@ -80,7 +80,7 @@ PRIM_NOINLINE D128 d128_subtract_slow_rnd_ctxnull(D128 x, D128 y, Round rounding
 
 D128 subMagUnalignedFnzFnz_rnd_ctxnull(bool zSign, D128 m, D128 s, Round rounding,
                                        Context *ctxnull) {
-    verify("", d128_isFNZ(m) && d128_isFNZ(s));
+    verify("", d128_isFiniteNonzero(m) && d128_isFiniteNonzero(s));
     verify("", d128_qExp(m) != d128_qExp(s));
     verify("", cmpMagFnzFnz(m, s) > 0);
     int mQ = d128_qExp(m);

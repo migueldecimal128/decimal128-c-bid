@@ -19,7 +19,7 @@ static bool noFlags(const Context *ctx) { return flags_raw(ctx->flags) == 0; }
 static void test_constructFromInt(void) {
     CHECK(strcmp(str(num(42), FORMAT_AUTO), "42") == 0, "42");
     CHECK(strcmp(str(num(-7), FORMAT_AUTO), "-7") == 0, "-7");
-    CHECK(d128_isZER(num(0)), "0 is zero");
+    CHECK(d128_isZero(num(0)), "0 is zero");
 }
 
 static void test_parseValidAndInvalid(void) {
@@ -79,13 +79,13 @@ static void test_signAndMagnitude(void) {
 }
 
 static void test_classification(void) {
-    CHECK(d128_isINF(d128_infinity(false)), "+inf");
-    CHECK(d128_isINF(d128_negate(d128_infinity(false))), "-inf");
-    CHECK(d128_isNAN(qnan()), "NaN");
-    CHECK(d128_isSNAN(snan()), "sNaN");
+    CHECK(d128_isInfinite(d128_infinity(false)), "+inf");
+    CHECK(d128_isInfinite(d128_negate(d128_infinity(false))), "-inf");
+    CHECK(d128_isNaN(qnan()), "NaN");
+    CHECK(d128_isSignaling(snan()), "sNaN");
     CHECK(d128_isFinite(num(0)), "0 finite");
-    CHECK(d128_isNegative(num(-1)), "-1 minus");
-    CHECK(!d128_isNegative(num(1)), "1 plus");
+    CHECK(d128_isSignMinus(num(-1)), "-1 minus");
+    CHECK(!d128_isSignMinus(num(1)), "1 plus");
 }
 
 static void test_roundingModeBridge(void) {
@@ -166,7 +166,7 @@ static void test_contextAccumulatesAndClearsFlags(void) {
 static void test_contextSignalsDivisionByZero(void) {
     NEW_CTX(ctx, ROUND_TIES_TO_EVEN);
     D128 result = d128_divide_ctx(num(1), num(0), &ctx);
-    CHECK(d128_isINF(result), "1/0 infinite");
+    CHECK(d128_isInfinite(result), "1/0 infinite");
     CHECK(context_isSet(&ctx, EXC754_DIVISION_BY_ZERO), "divisionByZero");
 }
 
@@ -239,7 +239,7 @@ static void test_minMax(void) {
     CHECK(eq(d128_minimumMagnitude(num(-3), num(2)), num(2)), "minimumMagnitude");
     CHECK(eq(d128_maximumMagnitude(num(-3), num(2)), num(-3)), "maximumMagnitude");
     // NaN propagates (IEEE 754-2019 minimum/maximum).
-    CHECK(d128_isNAN(d128_minimum(qnan(), num(5))), "NaN propagates");
+    CHECK(d128_isNaN(d128_minimum(qnan(), num(5))), "NaN propagates");
 }
 
 static void test_finerClassification(void) {
@@ -313,7 +313,7 @@ static void test_integerDivisionAndRemainder(void) {
     CHECK(eq(d128_divideInteger(num(7), num(2)), num(3)), "7 div 2");
     NEW_CTX(ctx, ROUND_TIES_TO_EVEN);
     D128 r = d128_remainderNear_ctx(num(7), num(0), &ctx);
-    CHECK(d128_isNAN(r), "remainderNear(7, 0) NaN");
+    CHECK(d128_isNaN(r), "remainderNear(7, 0) NaN");
     CHECK(context_isSet(&ctx, EXC754_INVALID_OPERATION), "invalidOperation");
 }
 
@@ -322,7 +322,7 @@ static void test_minMaxNumberIgnoresNaN(void) {
     CHECK(eq(d128_maximumNumber(qnan(), num(5)), num(5)), "maximumNumber");
     CHECK(eq(d128_minimumNumber(num(2), qnan()), num(2)), "minimumNumber");
     // ...whereas the propagating forms yield NaN.
-    CHECK(d128_isNAN(d128_maximum(qnan(), num(5))), "maximum propagates");
+    CHECK(d128_isNaN(d128_maximum(qnan(), num(5))), "maximum propagates");
 }
 
 static void test_contextParseIEEE(void) {
@@ -343,7 +343,7 @@ static void test_contextParseIEEE(void) {
     NEW_CTX(ctxBad, ROUND_TIES_TO_EVEN);
     CHECK(!d128_parse_ctx("not a number", &ctxBad, &v), "malformed accepted");
     CHECK(context_isSet(&ctxBad, EXC754_INVALID_OPERATION), "malformed -> invalidOperation");
-    CHECK(d128_isNAN(d128_parseOrNaN("not a number")), "parseOrNaN -> NaN");
+    CHECK(d128_isNaN(d128_parseOrNaN("not a number")), "parseOrNaN -> NaN");
 
     // Rounding direction governs the over-precision rounding.
     NEW_CTX(up, ROUND_TOWARD_POSITIVE);
@@ -448,7 +448,7 @@ static void test_stripTrailingZerosAndLogB(void) {
 
     NEW_CTX(ctx, ROUND_TIES_TO_EVEN);
     D128 r = d128_logB_ctxnull(num(0), &ctx);
-    CHECK(d128_isINF(r) && d128_isNegative(r), "logB(0) = -inf");
+    CHECK(d128_isInfinite(r) && d128_isSignMinus(r), "logB(0) = -inf");
     CHECK(context_isSet(&ctx, EXC754_DIVISION_BY_ZERO), "divisionByZero");
 }
 

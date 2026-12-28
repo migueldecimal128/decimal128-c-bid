@@ -42,8 +42,8 @@ static D128 trigPi(TrigPi fn, D128 x, Round rounding, Context *ctxnull) {
         D128 t = trigPi(fn, x, ROUND_TOWARD_ZERO, &tz);
         return round05Up_finish_ctxnull(t, &local, ctxnull);
     }
-    if (d128_isNAN(x)) { return ctxNanOperand1_ctxnull(ctxnull, x); }
-    if (d128_isINF(x)) { return ctxSignalInvalidOperation_ctxnull(ctxnull, INVALID_CAUSE_OUTSIDE_DOMAIN, D128_QNAN0); }
+    if (d128_isNaN(x)) { return ctxNanOperand1_ctxnull(ctxnull, x); }
+    if (d128_isInfinite(x)) { return ctxSignalInvalidOperation_ctxnull(ctxnull, INVALID_CAUSE_OUTSIDE_DOMAIN, D128_QNAN0); }
     bool xneg = d128_signFlag(x);
     U128 cx = d128_u128(x);
     u128 c = u128_of((uint64_t)cx.dw1, (uint64_t)cx.dw0);

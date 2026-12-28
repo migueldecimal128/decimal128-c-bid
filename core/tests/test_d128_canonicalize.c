@@ -59,7 +59,7 @@ static void test_caseAOversizedIsZeroAtQuantum(void) {
             D128 nc = d128_make(tenPow34Lo, caseAHi(sign, biasedE, tenPow34Hi));
             CHECK(!d128_isCanonical(nc), "Case A 10^34 E %d: isCanonical", biasedE);
             CHECK(!d128_isFiniteCanonical(nc), "Case A 10^34 E %d: isFiniteCanonical", biasedE);
-            CHECK(d128_isZER(nc), "Case A 10^34 E %d: isZER", biasedE);
+            CHECK(d128_isZero(nc), "Case A 10^34 E %d: isZero", biasedE);
             CHECK(d128_qExpFinite(nc) == biasedE - 6176, "Case A 10^34 E %d: qExpFinite", biasedE);
             BITS(d128_zero(sign != 0, biasedE - 6176), d128_canonicalized(nc), "Case A 10^34");
 
@@ -79,7 +79,7 @@ static void test_caseBIsZeroAtQuantum(void) {
             D128 nc = d128_make((int64_t)UINT64_C(0xDEADBEEFDEADBEEF), caseBHi(sign, biasedE, INT64_C(0x3FFFFFFFFFFF)));
             CHECK(!d128_isCanonical(nc), "Case B E %d: isCanonical", biasedE);
             CHECK(d128_isFinite(nc), "Case B E %d: isFinite", biasedE);
-            CHECK(d128_isZER(nc), "Case B E %d: isZER", biasedE);
+            CHECK(d128_isZero(nc), "Case B E %d: isZero", biasedE);
             CHECK(d128_qExpFinite(nc) == biasedE - 6176, "Case B E %d: qExpFinite", biasedE);
             BITS(d128_zero(sign != 0, biasedE - 6176), d128_canonicalized(nc), "Case B junk T");
 
@@ -95,7 +95,7 @@ static void test_infinityWithJunkIsCanonicalInfinity(void) {
         int64_t infPrefix = (int64_t)(((uint64_t)sign << 63) | (UINT64_C(0x1E) << 58));
         D128 junkT = d128_make(-1, infPrefix | ((INT64_C(1) << 46) - 1)); // junk T
         D128 junkG = d128_make(0, infPrefix | (INT64_C(0x7FF) << 46));    // junk G5..G16
-        CHECK(d128_isINF(junkT) && d128_isINF(junkG), "infinity with junk: isINF");
+        CHECK(d128_isInfinite(junkT) && d128_isInfinite(junkG), "infinity with junk: isInfinite");
         CHECK(!d128_isCanonical(junkT) && !d128_isCanonical(junkG), "infinity with junk: isCanonical");
         BITS(d128_infinity(sign != 0), d128_canonicalized(junkT), "infinity, junk T");
         BITS(d128_infinity(sign != 0), d128_canonicalized(junkG), "infinity, junk G");
@@ -125,7 +125,7 @@ static void test_nanPayloadRules(void) {
     const int64_t negSnanHi = (int64_t)UINT64_C(0xFE00000000000000);
     D128 sJunk = d128_make(7, negSnanHi | (INT64_C(0x7FF) << 46));
     D128 sCanon = d128_canonicalized(sJunk);
-    CHECK(d128_isSNAN(sCanon) && d128_signFlag(sCanon), "-sNaN junk G: signaling and sign");
+    CHECK(d128_isSignaling(sCanon) && d128_signFlag(sCanon), "-sNaN junk G: signaling and sign");
     BITS(d128_make(7, negSnanHi), sCanon, "-sNaN junk G");
 }
 

@@ -9,7 +9,7 @@
 static bool isMultipleOf5_128(int64_t dw0, int64_t dw1);
 
 D128 round05Up_fromTowardZero(D128 truncated, bool inexact) {
-    if (!inexact || !d128_isFIN(truncated)) {
+    if (!inexact || !d128_isFinite(truncated)) {
         return truncated;
     }
     // A last digit of 0 or 5 is a coefficient that is a multiple of 5.

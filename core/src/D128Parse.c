@@ -96,7 +96,7 @@ bool d128_parse_ctxnull(const char *s, Context *ctxnull, D128 *out) {
         *out = r.value;
         return true;
     }
-    verify("", d128_isNAN(r.value));
+    verify("", d128_isNaN(r.value));
     (void)ctxSignalInvalidOperation_ctxnull(ctxnull, INVALID_CAUSE_PARSE_MALFORMED, D128_QNAN0);
     return false;
 }

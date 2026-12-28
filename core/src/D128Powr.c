@@ -34,18 +34,18 @@ D128 d128_powr_rnd_ctxnull(D128 x, D128 y, Round rounding, Context *ctxnull) {
         return round05Up_finish_ctxnull(t, &local, ctxnull);
     }
     // powr(qNaN, y) and powr(x, qNaN) are qNaN; a signaling NaN signals invalid.
-    if (d128_isNAN(x) || d128_isNAN(y)) {
+    if (d128_isNaN(x) || d128_isNaN(y)) {
         return ctxNanOperand2_ctxnull(ctxnull, x, y);
     }
-    bool xZero = d128_isZER(x), xInf = d128_isINF(x);
+    bool xZero = d128_isZero(x), xInf = d128_isInfinite(x);
     if (d128_signFlag(x) && !xZero) {
         return powrInvalid(ctxnull); // x < 0, -inf included
     }
-    if (d128_isZER(y)) {
+    if (d128_isZero(y)) {
         // powr(+-0, +-0) and powr(+inf, +-0) are invalid; powr(x, +-0) is 1 for finite x > 0.
         return (xZero || xInf) ? powrInvalid(ctxnull) : d128_fromInt64(1);
     }
-    bool yNeg = d128_signFlag(y), yInf = d128_isINF(y);
+    bool yNeg = d128_signFlag(y), yInf = d128_isInfinite(y);
     if (xZero) {
         if (yNeg) {
             // powr(+-0, -inf) is +inf; powr(+-0, y) for finite y < 0 is +inf, a pole: divideByZero.

@@ -287,7 +287,7 @@ int d128_format(D128 x, int formatStyle, char *out) {
 
 static PRIM_NOINLINE int renderDecimalGeneral(D128 x, int formatStyle, char *out) {
     D128_CANONICAL_ENTRY1(x, renderDecimalGeneral(x, formatStyle, out), D128_SPECIALS_IN_BODY);
-    if ((formatStyle == FORMAT_AUTO || formatStyle == FORMAT_ENGINEERING) && d128_isFIN(x)) {
+    if ((formatStyle == FORMAT_AUTO || formatStyle == FORMAT_ENGINEERING) && d128_isFinite(x)) {
         U128 c = d128_u128(x);
         if (c.dw1 == 0) {
             int s = (d128_signFlag(x)) ? 1 : 0;
@@ -312,7 +312,7 @@ static PRIM_NOINLINE int renderDecimalFull(D128 x, int formatStyle, char *out) {
     // non-negative values.
     ascii[0] = ascii_minus;
     int len;
-    if (d128_isFIN(x)) {
+    if (d128_isFinite(x)) {
         len = toFiniteString(d128_signFlag(x), d128_qExp(x), d128_u128(x), formatStyle, ascii);
     } else if (formatStyle == FORMAT_INTEL_LIBBID) {
         len = toIntelLibbidNonFinite(x, ascii);
@@ -330,10 +330,10 @@ static PRIM_NOINLINE int renderDecimalFull(D128 x, int formatStyle, char *out) {
 
 static int toNonFiniteString(D128 x, uint8_t *ascii) {
     int signBit = d128_signBit(x);
-    if (d128_isINF(x)) {
+    if (d128_isInfinite(x)) {
         return copyLiteral(ascii, SPECIAL_VALUE_STRINGS[signBit]);
     }
-    int snanBit = (d128_isNotSNAN(x)) ? 0 : 1;
+    int snanBit = (d128_isNotSignaling(x)) ? 0 : 1;
     int nanIndex = 2 + (snanBit << 1);
     const char *nanStr = SPECIAL_VALUE_STRINGS[nanIndex + signBit];
     U128 nanPayload = d128_nanPayload(x);
@@ -581,6 +581,6 @@ static int toIntelLibbidString(bool sign, int qExp, U128 u128, int digitLen, uin
 // payload is not shown, as bid128_to_string does not show it.
 static int toIntelLibbidNonFinite(D128 x, uint8_t *ascii) {
     int signBit = d128_signBit(x);
-    int index = (d128_isINF(x)) ? 0 : ((d128_isNotSNAN(x)) ? 2 : 4);
+    int index = (d128_isInfinite(x)) ? 0 : ((d128_isNotSignaling(x)) ? 2 : 4);
     return copyLiteral(ascii, INTEL_LIBBID_SPECIAL_STRINGS[index + signBit]);
 }

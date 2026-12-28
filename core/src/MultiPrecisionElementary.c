@@ -2241,7 +2241,7 @@ UnroundedResult multiPrecisionPow128(UnpackedDecimal x, UnpackedDecimal y) {
 
 UnpackedDecimal unpackedFromD128(D128 x) {
     UnpackedDecimal d = {UNPACKED_FINITE, d128_signFlag(x), {0, 0}, 0};
-    if (d128_isINF(x)) {
+    if (d128_isInfinite(x)) {
         d.kind = UNPACKED_INFINITY;
         return d;
     }

@@ -32,8 +32,8 @@ int d128_compareTotal(D128 x, D128 y) {
 
 int d128_compareTotalMag(D128 x, D128 y) {
     D128_CANONICAL_ENTRY2(x, y, d128_compareTotalMag(x, y), D128_SPECIALS_IN_BODY);
-    bool xNaN = d128_isNAN(x);
-    bool yNaN = d128_isNAN(y);
+    bool xNaN = d128_isNaN(x);
+    bool yNaN = d128_isNaN(y);
     if (!xNaN && !yNaN) {
         return compareTotalMagNonNaN(x, y);
     }
@@ -41,19 +41,19 @@ int d128_compareTotalMag(D128 x, D128 y) {
 }
 
 static int compareTotalMagNonNaN(D128 x, D128 y) {
-    if (d128_isFNZ(x) && d128_isFNZ(y)) {
+    if (d128_isFiniteNonzero(x) && d128_isFiniteNonzero(y)) {
         return compareTotalMagFnzFnz(x, y);
     }
-    if (d128_isINF(x)) {
-        return (d128_isINF(y)) ? 0 : 1;
+    if (d128_isInfinite(x)) {
+        return (d128_isInfinite(y)) ? 0 : 1;
     }
-    if (d128_isINF(y)) {
+    if (d128_isInfinite(y)) {
         return -1;
     }
     // FNZ has greater magnitude than ZER.
-    if (d128_isFNZ(x)) { return 1; }
-    if (d128_isFNZ(y)) { return -1; }
-    verify("", d128_isZER(x) && d128_isZER(y));
+    if (d128_isFiniteNonzero(x)) { return 1; }
+    if (d128_isFiniteNonzero(y)) { return -1; }
+    verify("", d128_isZero(x) && d128_isZero(y));
     return cmpInt(d128_qExp(x), d128_qExp(y));
 }
 
@@ -71,8 +71,8 @@ static int compareTotalMagNaN(D128 x, D128 y, bool xNaN, bool yNaN) {
     if (!xNaN) { return -1; } // non-NaN < NaN in magnitude
     if (!yNaN) { return 1; }
     // Both NaN. sNaN sorts after qNaN in the positive half (larger magnitude).
-    bool xSNAN = d128_isSNAN(x);
-    bool ySNAN = d128_isSNAN(y);
+    bool xSNAN = d128_isSignaling(x);
+    bool ySNAN = d128_isSignaling(y);
     if (xSNAN != ySNAN) {
         return (xSNAN) ? -1 : 1;
     }

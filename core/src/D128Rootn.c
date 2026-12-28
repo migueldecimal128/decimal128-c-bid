@@ -42,8 +42,8 @@ D128 d128_rootn_rnd_ctxnull(D128 x, int n, Round rounding, Context *ctxnull) {
     bool xSign = d128_signFlag(x);
     bool nIsOdd = (n & 1) != 0;
 
-    if (d128_isFIN(x)) {
-        if (d128_isZER(x)) {
+    if (d128_isFinite(x)) {
+        if (d128_isZero(x)) {
             // rootn(+-0, n): n < 0 -> +-inf (divideByZero); n > 0 -> +-0. Sign
             // carries only for odd n.
             bool resultSign = nIsOdd && xSign;
@@ -57,10 +57,10 @@ D128 d128_rootn_rnd_ctxnull(D128 x, int n, Round rounding, Context *ctxnull) {
         }
         return rootnFNZ(x, n, rounding, ctxnull);
     }
-    if (d128_isNAN(x)) {
+    if (d128_isNaN(x)) {
         return ctxNanOperand1_ctxnull(ctxnull, x);
     }
-    verify("", d128_isINF(x));
+    verify("", d128_isInfinite(x));
     if (xSign && nIsOdd) {
         return (n < 0) ? d128_zero(true, 0) : D128_NEG_INFINITY; // -inf, odd n
     }

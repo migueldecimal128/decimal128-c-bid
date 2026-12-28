@@ -37,12 +37,12 @@ static void test_decodeAllCases(void) {
         D128 decoded = d128_from_dpd64((int64_t)cases[i].bits);
         D128 e = cases[i].expected;
         CHECK(d128_bitwiseEQ(decoded, e), "dpd64 decode mismatch for %s", cases[i].name);
-        CHECK(d128_isNAN(decoded) == d128_isNAN(e) && d128_isSNAN(decoded) == d128_isSNAN(e) &&
-                  d128_isINF(decoded) == d128_isINF(e) && d128_isZER(decoded) == d128_isZER(e) &&
+        CHECK(d128_isNaN(decoded) == d128_isNaN(e) && d128_isSignaling(decoded) == d128_isSignaling(e) &&
+                  d128_isInfinite(decoded) == d128_isInfinite(e) && d128_isZero(decoded) == d128_isZero(e) &&
                   d128_signFlag(decoded) == d128_signFlag(e),
               "classification mismatch for %s", cases[i].name);
-        if (d128_isFNZ(e)) { CHECK(d128_qExp(decoded) == d128_qExp(e), "qExp %s", cases[i].name); }
-        if (d128_isNAN(e)) {
+        if (d128_isFiniteNonzero(e)) { CHECK(d128_qExp(decoded) == d128_qExp(e), "qExp %s", cases[i].name); }
+        if (d128_isNaN(e)) {
             U128 a = d128_nanPayload(decoded), b = d128_nanPayload(e);
             CHECK(a.dw0 == b.dw0 && a.dw1 == b.dw1, "payload %s", cases[i].name);
         }

@@ -31,7 +31,7 @@ static void test_hashEqualValuesHashEqual(void) {
         uint64_t h0 = d128_hash64(first);
         for (int i = 1; groups[g][i] != NULL; i++) {
             D128 d = dec(groups[g][i]);
-            if (!d128_isNAN(first)) {
+            if (!d128_isNaN(first)) {
                 CHECK(d128_isEqual(first, d), "test premise: %s != %s", groups[g][0], groups[g][i]);
             }
             CHECK(hashKey_equal(d128_hashKey(d), k0), "key %s != key %s", groups[g][i], groups[g][0]);

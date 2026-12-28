@@ -38,7 +38,7 @@ static void test_finance(void) {
     check("npv r=0.20", "-87.96296296296296296296", d128_npv_tte(dec("0.20"), flows, 4));
     // IRR + NPV-at-IRR ≈ 0
     D128 irr = d128_irr_tte(flows, 4, dec("0.1"), dec("1e-10"), 200);
-    CHECK(!d128_isNAN(irr), "IRR did not converge");
+    CHECK(!d128_isNaN(irr), "IRR did not converge");
     check("irr", "0.14332259275356270085", irr);
     checkTol("npv at irr", "0", d128_npv_tte(irr, flows, 4), "1e-8");
     // MIRR

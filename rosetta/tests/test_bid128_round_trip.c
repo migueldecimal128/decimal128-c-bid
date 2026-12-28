@@ -62,12 +62,12 @@ static void test_roundTrip_allCases(void) {
         D128 decoded = d128_from_bid128(d128_to_bid128(original));
         CHECK(d128_bitwiseEQ(decoded, original), "Round-trip mismatch for %s", cases[i][0]);
         // Cross-check classification flags survived (paranoia).
-        CHECK(d128_isNAN(decoded) == d128_isNAN(original) && d128_isSNAN(decoded) == d128_isSNAN(original) &&
-                  d128_isINF(decoded) == d128_isINF(original) && d128_isZER(decoded) == d128_isZER(original) &&
+        CHECK(d128_isNaN(decoded) == d128_isNaN(original) && d128_isSignaling(decoded) == d128_isSignaling(original) &&
+                  d128_isInfinite(decoded) == d128_isInfinite(original) && d128_isZero(decoded) == d128_isZero(original) &&
                   d128_signFlag(decoded) == d128_signFlag(original),
               "classification mismatch in %s", cases[i][0]);
-        if (d128_isFNZ(original)) { CHECK(d128_qExp(decoded) == d128_qExp(original), "qExp mismatch in %s", cases[i][0]); }
-        if (d128_isNAN(original)) {
+        if (d128_isFiniteNonzero(original)) { CHECK(d128_qExp(decoded) == d128_qExp(original), "qExp mismatch in %s", cases[i][0]); }
+        if (d128_isNaN(original)) {
             CHECK(sameU128(d128_nanPayload(decoded), d128_nanPayload(original)), "NaN payload mismatch in %s", cases[i][0]);
         }
     }

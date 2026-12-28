@@ -34,14 +34,14 @@ D128 d128_compound_rnd_ctxnull(D128 x, int n, Round rounding, Context *ctxnull) 
         return round05Up_finish_ctxnull(t, &local, ctxnull);
     }
     UnpackedDecimal dx = {UNPACKED_FINITE, d128_signFlag(x), {0, 0}, 0};
-    if (d128_isNAN(x)) {
+    if (d128_isNaN(x)) {
         // compound(x, 0) is 1 for a quiet NaN (IEEE 754-2019 §9.2).
-        if (n == 0 && d128_isQNAN(x)) {
+        if (n == 0 && d128_isQuietNaN(x)) {
             return d128_fromInt64(1);
         }
         return ctxNanOperand1_ctxnull(ctxnull, x);
     }
-    if (d128_isINF(x)) {
+    if (d128_isInfinite(x)) {
         dx.kind = UNPACKED_INFINITY;
     } else {
         U128 c = d128_u128(x);

@@ -233,20 +233,18 @@ int d128_sciExp(D128 x);
 
 // MARK: - Predicates
 
-static inline bool d128_isNegative(D128 x) { return d128_signFlag(x); }
+static inline bool d128_isSignMinus(D128 x) { return d128_signFlag(x); }
 
 // Whether `x` is infinite or NaN.
-static inline bool d128_isNonFinite(D128 x) { return (ushr_64_64(x.bidHi64, 59) & 0xF) == 0xF; }
+static inline bool d128_isNotFinite(D128 x) { return (ushr_64_64(x.bidHi64, 59) & 0xF) == 0xF; }
 
 // Whether x is finite: Case A or Case B.
 static inline bool d128_isFinite(D128 x) { return (ushr_64_64(x.bidHi64, 59) & 0xF) != 0xF; }
 
-static inline bool d128_isFIN(D128 x) { return (ushr_64_64(x.bidHi64, 59) & 0xF) != 0xF; }
-
 // Whether `x` is zero: a finite value whose coefficient is zero, or a non-canonical
 // finite pattern (Case B, or Case A with a coefficient of 10^34 or more), which
 // IEEE 754-2019 Section 3.5.2 reads as zero. Specials are never zero.
-static inline bool d128_isZER(D128 x) {
+static inline bool d128_isZero(D128 x) {
     if (d128_isSpecialTerm(d128_qExpAndSignBit(x)) != 0) {
         return d128_isFinite(x); // the 11 prefix: Case B is a zero, specials are not
     }
@@ -257,21 +255,21 @@ static inline bool d128_isZER(D128 x) {
     return !isLt_pow10_34_bool_128(x.bidLo64, hi49);
 }
 
-static inline bool d128_isNotZER(D128 x) { return !d128_isZER(x); }
+static inline bool d128_isNotZero(D128 x) { return !d128_isZero(x); }
 
-static inline bool d128_isFNZ(D128 x) { return d128_isFinite(x) && !d128_isZER(x); }
+static inline bool d128_isFiniteNonzero(D128 x) { return d128_isFinite(x) && !d128_isZero(x); }
 
-static inline bool d128_isINF(D128 x) { return (ushr_64_64(x.bidHi64, 58) & 0x1F) == 0x1E; }
+static inline bool d128_isInfinite(D128 x) { return (ushr_64_64(x.bidHi64, 58) & 0x1F) == 0x1E; }
 
-static inline bool d128_isNAN(D128 x) { return (ushr_64_64(x.bidHi64, 58) & 0x1F) == 0x1F; }
+static inline bool d128_isNaN(D128 x) { return (ushr_64_64(x.bidHi64, 58) & 0x1F) == 0x1F; }
 
-static inline bool d128_isNotNAN(D128 x) { return (ushr_64_64(x.bidHi64, 58) & 0x1F) != 0x1F; }
+static inline bool d128_isNotNaN(D128 x) { return (ushr_64_64(x.bidHi64, 58) & 0x1F) != 0x1F; }
 
-static inline bool d128_isQNAN(D128 x) { return (ushr_64_64(x.bidHi64, 57) & 0x3F) == 0x3E; }
+static inline bool d128_isQuietNaN(D128 x) { return (ushr_64_64(x.bidHi64, 57) & 0x3F) == 0x3E; }
 
-static inline bool d128_isSNAN(D128 x) { return (ushr_64_64(x.bidHi64, 57) & 0x3F) == 0x3F; }
+static inline bool d128_isSignaling(D128 x) { return (ushr_64_64(x.bidHi64, 57) & 0x3F) == 0x3F; }
 
-static inline bool d128_isNotSNAN(D128 x) { return (ushr_64_64(x.bidHi64, 57) & 0x3F) != 0x3F; }
+static inline bool d128_isNotSignaling(D128 x) { return (ushr_64_64(x.bidHi64, 57) & 0x3F) != 0x3F; }
 
 bool d128_isSubnormal(D128 x);
 bool d128_isNormal(D128 x);
@@ -323,8 +321,8 @@ static inline bool d128_allFiniteCanonical3(D128 x, D128 y, D128 z) {
 
 // Whether x is zero, for an x already known to be canonical finite (after a D8 gate
 // or a fast path's d128_isFiniteCanonical): its coefficient bits are all zero. One
-// test, where d128_isZER also classifies specials and non-canonical patterns.
-static inline bool d128_isZERGivenFiniteCanonical(D128 x) {
+// test, where d128_isZero also classifies specials and non-canonical patterns.
+static inline bool d128_isZeroGivenFiniteCanonical(D128 x) {
     verify("", d128_isFiniteCanonical(x));
     return ((uint64_t)d128_hi49(x) | (uint64_t)x.bidLo64) == 0;
 }
@@ -389,7 +387,7 @@ D128 d128_canonicalized(D128 x);
         }                                                                                                    \
     } while (0)
 
-static inline bool d128_bothFinite(D128 x, D128 y) { return d128_isFIN(x) && d128_isFIN(y); }
+static inline bool d128_bothFinite(D128 x, D128 y) { return d128_isFinite(x) && d128_isFinite(y); }
 
 // IEEE 754-2019 Section 5.7.2 class codes (matching Intel bid128_class 0-9).
 enum {
@@ -414,7 +412,7 @@ D128 d128_nan_64x64(bool sign, bool signaling, int64_t payloadDw0, int64_t paylo
 U128 d128_nanPayload(D128 x);
 
 static inline D128 d128_quieted(D128 x) {
-    verify("", d128_isNAN(x));
+    verify("", d128_isNaN(x));
     D128 d = {.bidLo64 = x.bidLo64, .bidHi64 = x.bidHi64 & ~(INT64_C(1) << 57)};
     return d;
 }

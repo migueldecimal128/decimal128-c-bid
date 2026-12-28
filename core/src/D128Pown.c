@@ -200,14 +200,14 @@ D128 d128_pown_rnd_ctxnull(D128 x, int n, Round rounding, Context *ctxnull) {
         D128 t = d128_pown_rnd_ctxnull(x, n, ROUND_TOWARD_ZERO, &tz);
         return round05Up_finish_ctxnull(t, &local, ctxnull);
     }
-    if (d128_isNAN(x)) {
+    if (d128_isNaN(x)) {
         // pown(x, 0) is 1 unless x is a signaling NaN (IEEE 754-2019 §9.2).
-        if (n == 0 && d128_isQNAN(x)) {
+        if (n == 0 && d128_isQuietNaN(x)) {
             return d128_fromInt64(1);
         }
         return ctxNanOperand1_ctxnull(ctxnull, x);
     }
-    if (d128_isFIN(x) && !d128_isZER(x)) {
+    if (d128_isFinite(x) && !d128_isZero(x)) {
         // One correctly rounded operation, whose preferred exponent is pown's
         // n * Q(x): the same result as the evaluation below, without it.
         switch (n) {
@@ -229,7 +229,7 @@ D128 d128_pown_rnd_ctxnull(D128 x, int n, Round rounding, Context *ctxnull) {
         }
     }
     UnpackedDecimal dx = {UNPACKED_FINITE, d128_signFlag(x), {0, 0}, 0};
-    if (d128_isINF(x)) {
+    if (d128_isInfinite(x)) {
         dx.kind = UNPACKED_INFINITY;
     } else {
         U128 c = d128_u128(x);

@@ -17,26 +17,26 @@ int d128_sciExp(D128 x) {
 // MARK: - Range predicates
 
 bool d128_isSubnormal(D128 x) {
-    return d128_isFNZ(x) && d128_sciExp(x) < -6143;
+    return d128_isFiniteNonzero(x) && d128_sciExp(x) < -6143;
 }
 
 bool d128_isNormal(D128 x) {
-    return d128_isFNZ(x) && d128_sciExp(x) >= -6143;
+    return d128_isFiniteNonzero(x) && d128_sciExp(x) >= -6143;
 }
 
 int d128_ieeeClass(D128 x) {
-    if (d128_isSNAN(x)) { return CLASS_SIGNALING_NAN; }
-    if (d128_isQNAN(x)) { return CLASS_QUIET_NAN; }
-    if (d128_isINF(x)) {
-        return (d128_isNegative(x)) ? CLASS_NEGATIVE_INFINITY : CLASS_POSITIVE_INFINITY;
+    if (d128_isSignaling(x)) { return CLASS_SIGNALING_NAN; }
+    if (d128_isQuietNaN(x)) { return CLASS_QUIET_NAN; }
+    if (d128_isInfinite(x)) {
+        return (d128_isSignMinus(x)) ? CLASS_NEGATIVE_INFINITY : CLASS_POSITIVE_INFINITY;
     }
-    if (d128_isZER(x)) {
-        return (d128_isNegative(x)) ? CLASS_NEGATIVE_ZERO : CLASS_POSITIVE_ZERO;
+    if (d128_isZero(x)) {
+        return (d128_isSignMinus(x)) ? CLASS_NEGATIVE_ZERO : CLASS_POSITIVE_ZERO;
     }
     if (d128_isSubnormal(x)) {
-        return (d128_isNegative(x)) ? CLASS_NEGATIVE_SUBNORMAL : CLASS_POSITIVE_SUBNORMAL;
+        return (d128_isSignMinus(x)) ? CLASS_NEGATIVE_SUBNORMAL : CLASS_POSITIVE_SUBNORMAL;
     }
-    return (d128_isNegative(x)) ? CLASS_NEGATIVE_NORMAL : CLASS_POSITIVE_NORMAL;
+    return (d128_isSignMinus(x)) ? CLASS_NEGATIVE_NORMAL : CLASS_POSITIVE_NORMAL;
 }
 
 // MARK: - Non-finite factories
@@ -65,7 +65,7 @@ D128 d128_nan_64x64(bool sign, bool signaling, int64_t payloadDw0, int64_t paylo
 }
 
 U128 d128_nanPayload(D128 x) {
-    if (!d128_isNAN(x)) {
+    if (!d128_isNaN(x)) {
         U128 z = {.dw0 = 0, .dw1 = 0};
         return z;
     }
@@ -81,7 +81,7 @@ bool d128_isCanonicalNonFinite(D128 x) {
     if (d128_isFinite(x)) {
         return false; // Case B
     }
-    if (d128_isINF(x)) {
+    if (d128_isInfinite(x)) {
         return ((x.bidHi64 & ((INT64_C(1) << 58) - 1)) | x.bidLo64) == 0;
     }
     return (x.bidHi64 & (((INT64_C(1) << 57) - 1) ^ D128_PAYLOAD_HI_MASK)) == 0
@@ -95,10 +95,10 @@ D128 d128_canonicalized(D128 x) {
     if (d128_isFinite(x)) {
         return d128_zero(d128_signFlag(x), d128_qExpFinite(x));
     }
-    if (d128_isINF(x)) {
+    if (d128_isInfinite(x)) {
         return d128_infinity(d128_signFlag(x));
     }
-    return d128_nan_64x64(d128_signFlag(x), d128_isSNAN(x), x.bidLo64, x.bidHi64 & D128_PAYLOAD_HI_MASK);
+    return d128_nan_64x64(d128_signFlag(x), d128_isSignaling(x), x.bidLo64, x.bidHi64 & D128_PAYLOAD_HI_MASK);
 }
 
 // Canonical non-finite constants (machine-checked against the factories above

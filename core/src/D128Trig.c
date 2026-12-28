@@ -29,10 +29,10 @@ static D128 trig(WideTrig fn, D128 x, Round rounding, Context *ctxnull) {
         D128 t = trig(fn, x, ROUND_TOWARD_ZERO, &tz);
         return round05Up_finish_ctxnull(t, &local, ctxnull);
     }
-    if (d128_isNAN(x)) { return ctxNanOperand1_ctxnull(ctxnull, x); }
-    if (d128_isINF(x)) { return ctxSignalInvalidOperation_ctxnull(ctxnull, INVALID_CAUSE_OUTSIDE_DOMAIN, D128_QNAN0); }
+    if (d128_isNaN(x)) { return ctxNanOperand1_ctxnull(ctxnull, x); }
+    if (d128_isInfinite(x)) { return ctxSignalInvalidOperation_ctxnull(ctxnull, INVALID_CAUSE_OUTSIDE_DOMAIN, D128_QNAN0); }
     bool neg = d128_signFlag(x);
-    if (d128_isZER(x)) {
+    if (d128_isZero(x)) {
         if (fn == WIDE_COS) { return d128_fromInt64QExp_ctxnull(1, 0, ctxnull); }
         return d128_zero(neg, 0);
     }
