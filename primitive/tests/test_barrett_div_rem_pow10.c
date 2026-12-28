@@ -99,7 +99,7 @@ static void test_barrettStep_matchesUnsignedDivRem(void) {
     for (int i = 1; i <= 13; i++) {
         int64_t denom = pow5_64(i);
         for (size_t j = 0; j < sizeof dw64 / sizeof dw64[0]; j++) {
-            Quot64Rem64 r = divRem_q64r64_64x64x64_mu_barrettStep(dw64[j], denom, BARRETT_POW5_MU[i]);
+            Quot64Rem64 r = divRem_q64r64_64x64x64_mu_barrettStep(dw64[j], denom, D128_BARRETT_POW5_MU[i]);
             CHECK((uint64_t)r.quotDw0 == (uint64_t)dw64[j] / (uint64_t)denom, "q %zu / 5^%d", j, i);
             CHECK((uint64_t)r.remDw0 == (uint64_t)dw64[j] % (uint64_t)denom, "r %zu %% 5^%d", j, i);
         }

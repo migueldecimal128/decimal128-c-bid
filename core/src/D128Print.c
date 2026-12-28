@@ -88,7 +88,7 @@ static inline void storeLane(char *p, uint64_t lane) {
 }
 
 // v < 1e8 -> its 8 decimal digits as one lane: v / 1e4 by multiply-high, then one
-// ASCII_4_DIGIT_TABLE entry for each half.
+// D128_ASCII_4_DIGIT_TABLE entry for each half.
 static inline uint64_t ascii8Digits(uint64_t v) {
     uint64_t hi = (uint64_t)umulHi_64_64x64((int64_t)v, (int64_t)M_U64_DIV_1E4_LANE) >> 11;
     return (uint64_t)ascii4Digits(hi) | ((uint64_t)ascii4Digits(v - hi * 10000) << 32);
@@ -436,7 +436,7 @@ static int toDecimalPointString(bool sign, int qExp, U128 u128, int digitLen, ui
 }
 
 // Writes the n digits (1 to 4) of an exponent magnitude e < 10^4 to p[0..n-1]: one
-// ASCII_4_DIGIT_TABLE entry, its leading zeros shifted out, in one 4-byte store. The
+// D128_ASCII_4_DIGIT_TABLE entry, its leading zeros shifted out, in one 4-byte store. The
 // store's last 4 - n bytes land past the digits; every caller writes the exponent
 // last, at the end of the string, into renderDecimalFull's 64-byte buffer (the longest
 // string is 42 bytes), so they are inside it and never read.
