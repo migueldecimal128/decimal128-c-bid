@@ -20,6 +20,6 @@
 
 // fn of x = (-1)^neg c 10^q, for the x that base2FloatHyperbolic takes and with |x| at least
 // 10^-20 (D128Hyperbolic.c nudges smaller ones); tanh's |x| is below 100.
-bool fixedPointHyperbolic(HyperbolicFunction fn, bool neg, u128 c, int q, Round rounding, Context *ctxnull, D128 *out);
+bool fixedPointHyperbolic(D128 *out, HyperbolicFunction fn, bool neg, u128 c, int q, Round rounding, Context *ctxnull);
 
 #endif

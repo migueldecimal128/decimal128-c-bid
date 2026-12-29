@@ -196,8 +196,8 @@ static const uint64_t RECIP10_128[78] = {
 // remainder with 10^k corrects it. For k >= 20, m_k fits one word and so does
 // the quotient (below 2^128/10^20 < 2^62); for k <= 19, 10^k fits one word and
 // so does the remainder.
-static inline void divPow10Recip_128(uint64_t c0, uint64_t c1, int k,
-                                     uint64_t *q0, uint64_t *q1, uint64_t *r0, uint64_t *r1) {
+static inline void divPow10Recip_128(uint64_t *q0, uint64_t *q1, uint64_t *r0,
+                                     uint64_t *r1, uint64_t c0, uint64_t c1, int k) {
     uint64_t m0 = RECIP10_128[2 * k], m1 = RECIP10_128[2 * k + 1];
     uint64_t d0 = (uint64_t)pow10_128_dw0(k), d1 = (uint64_t)pow10_128_dw1(k);
     if (m1 == 0) {
@@ -268,7 +268,7 @@ static D128 quantizeCoarser_ctxnull(D128 x, int qTarget, int d, Round rounding, 
         r0 = c0 - q0 * p; r1 = 0;
         h0 = p >> 1; h1 = 0;
     } else {
-        divPow10Recip_128(c0, c1, d, &q0, &q1, &r0, &r1);
+        divPow10Recip_128(&q0, &q1, &r0, &r1, c0, c1, d);
         uint64_t p0 = (uint64_t)pow10_128_dw0(d), p1 = (uint64_t)pow10_128_dw1(d);
         h0 = p0 >> 1 | p1 << 63;
         h1 = p1 >> 1;

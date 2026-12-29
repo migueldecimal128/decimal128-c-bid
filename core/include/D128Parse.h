@@ -24,14 +24,14 @@
 
 // Parse a `D128`, observing parse flags on `ctx` when non-nil. `ctx == nil`
 // means a quiet parse. Returns `false (no result)` on syntactic failure.
-bool d128_parse_ctxnull(const char *s, Context *ctxnull, D128 *out);
+bool d128_parse_ctxnull(D128 *out, const char *s, Context *ctxnull);
 
 // Parse a `D128` using the default decimal128 context (tiesToEven, no flag
 // sink). Returns `false (no result)` on syntactic failure.
-bool d128_parse(const char *s, D128 *out);
+bool d128_parse(D128 *out, const char *s);
 
 // Parse a `D128`, observing flags raised during parsing on `ctx`.
-bool d128_parse_ctx(const char *s, Context *ctx, D128 *out);
+bool d128_parse_ctx(D128 *out, const char *s, Context *ctx);
 
 // Parse, or return a quiet NaN on failure ("best effort", never `nil`).
 D128 d128_parseOrNaN(const char *s);

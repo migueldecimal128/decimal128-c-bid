@@ -95,7 +95,7 @@ static D128 decodeNative(const char *s) {
         return d128_from_bid128(bid);
     }
     D128 d;
-    bool ok = d128_parse(s, &d);
+    bool ok = d128_parse(&d, s);
     demand("native: malformed operand/result", ok);
     return d;
 }
@@ -121,7 +121,7 @@ static D128 decodeIntel(const char *s) {
         return d128_from_bid128(bid);
     }
     D128 d;
-    bool ok = d128_parse(s, &d);
+    bool ok = d128_parse(&d, s);
     demand("intel: malformed decimal-string operand", ok);
     return d;
 }
@@ -135,7 +135,7 @@ D128 rd_decodeOperand(const char *s, Source source, Context *ctx) {
         if (rt_hasPrefix(s, "#")) { return decodeDPD(s); }
         {
             D128 d;
-            if (d128_parse_ctx(s, ctx, &d)) { return d; }
+            if (d128_parse_ctx(&d, s, ctx)) { return d; }
             return D128_QNAN0;
         }
     case SRC_FPTEST:
@@ -156,7 +156,7 @@ D128 rd_decodeExpectedDec(const char *s, Source source) {
     case SRC_DECTEST: {
         if (rt_hasPrefix(s, "#")) { return decodeDPD(s); }
         D128 d;
-        if (d128_parse(s, &d)) { return d; }
+        if (d128_parse(&d, s)) { return d; }
         return D128_QNAN0;
     }
     case SRC_FPTEST:

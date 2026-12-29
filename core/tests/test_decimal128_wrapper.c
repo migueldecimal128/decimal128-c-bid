@@ -25,9 +25,9 @@ static void test_constructFromInt(void) {
 
 static void test_parseValidAndInvalid(void) {
     D128 v;
-    CHECK(d128_parse("3.14", &v) && strcmp(str(v, FORMAT_AUTO), "3.14") == 0, "3.14");
-    CHECK(d128_parse("-1E+10", &v), "-1E+10");
-    CHECK(!d128_parse("not a number", &v), "not a number");
+    CHECK(d128_parse(&v, "3.14") && strcmp(str(v, FORMAT_AUTO), "3.14") == 0, "3.14");
+    CHECK(d128_parse(&v, "-1E+10"), "-1E+10");
+    CHECK(!d128_parse(&v, "not a number"), "not a number");
 }
 
 static void test_constructionFromValueAndString(void) {
@@ -249,7 +249,7 @@ static void test_finerClassification(void) {
     CHECK(d128_isCanonical(num(1)), "canonical");
     CHECK(!d128_isSubnormal(num(1)), "1 not subnormal");
     D128 v;
-    CHECK(d128_parse("1E-6176", &v) && d128_isSubnormal(v), "1E-6176 subnormal");
+    CHECK(d128_parse(&v, "1E-6176") && d128_isSubnormal(v), "1E-6176 subnormal");
 }
 
 static void test_totalOrderAndCopySign(void) {
@@ -330,25 +330,25 @@ static void test_contextParseIEEE(void) {
     D128 v;
     // Valid, in-precision: exact, no flags.
     NEW_CTX(ctx, ROUND_TIES_TO_EVEN);
-    CHECK(d128_parse_ctx("3.14", &ctx, &v) && strcmp(str(v, FORMAT_AUTO), "3.14") == 0, "3.14");
+    CHECK(d128_parse_ctx(&v, "3.14", &ctx) && strcmp(str(v, FORMAT_AUTO), "3.14") == 0, "3.14");
     CHECK(noFlags(&ctx), "3.14 raised");
 
     // Over-precision literal (35 digits) is rounded -> inexact.
     NEW_CTX(ctxRound, ROUND_TIES_TO_EVEN);
-    (void)d128_parse_ctx("1.0000000000000000000000000000000005", &ctxRound, &v);
+    (void)d128_parse_ctx(&v, "1.0000000000000000000000000000000005", &ctxRound);
     CHECK(d128_isFinite(v), "finite");
     CHECK(context_isSet(&ctxRound, EXC754_INEXACT), "inexact");
 
     // Malformed input -> failure + invalidOperation (never a trap). C's seam is
     // bool + out-param; d128_parseOrNaN is the NaN-yielding form.
     NEW_CTX(ctxBad, ROUND_TIES_TO_EVEN);
-    CHECK(!d128_parse_ctx("not a number", &ctxBad, &v), "malformed accepted");
+    CHECK(!d128_parse_ctx(&v, "not a number", &ctxBad), "malformed accepted");
     CHECK(context_isSet(&ctxBad, EXC754_INVALID_OPERATION), "malformed -> invalidOperation");
     CHECK(d128_isNaN(d128_parseOrNaN("not a number")), "parseOrNaN -> NaN");
 
     // Rounding direction governs the over-precision rounding.
     NEW_CTX(up, ROUND_TOWARD_POSITIVE);
-    (void)d128_parse_ctx("1.0000000000000000000000000000000001", &up, &v);
+    (void)d128_parse_ctx(&v, "1.0000000000000000000000000000000001", &up);
     CHECK(hasSuffix(str(v, FORMAT_AUTO), "1"), "rounded up at the 34th digit: %s", str(v, FORMAT_AUTO));
 }
 

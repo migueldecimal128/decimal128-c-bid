@@ -23,7 +23,7 @@ static inline HashKey hashKey_make(int64_t coeffDw0, int64_t coeffDw1, int32_t e
     return k;
 }
 
-static uint64_t u64StripAllTrailingZeroDigits(uint64_t c0, int *count);
+static uint64_t u64StripAllTrailingZeroDigits(int *count, uint64_t c0);
 
 // Returns the canonical hash key of `x`: equal keys exactly when
 // `d128_isEqual(x, y)`, or both are NaN.
@@ -58,7 +58,7 @@ HashKey d128_hashKey(D128 x) {
             return hashKey_make(cDw0, 0, exp, tag);
         }
         int count;
-        uint64_t stripped = u64StripAllTrailingZeroDigits(c, &count);
+        uint64_t stripped = u64StripAllTrailingZeroDigits(&count, c);
         return hashKey_make((int64_t)stripped, 0, exp + count, tag);
     }
     // Both tests are folded into one bit so the common exit takes no branch on
@@ -78,7 +78,7 @@ HashKey d128_hashKey(D128 x) {
 // 10 at most 18 zeros remain, and exact tests at 10^16, 10^8, 10^4, 10^2 and 10,
 // each taken when it divides, remove any such count. Every divisor is a constant,
 // so each test is a multiplication.
-static uint64_t u64StripAllTrailingZeroDigits(uint64_t c0, int *count) {
+static uint64_t u64StripAllTrailingZeroDigits(int *count, uint64_t c0) {
     verify("", (c0 != 0) && ((c0 % 10) == 0));
     uint64_t c = c0 / 10;
     int n = 1;

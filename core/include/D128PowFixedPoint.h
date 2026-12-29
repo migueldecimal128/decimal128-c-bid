@@ -19,6 +19,6 @@
 // (which takes the preferred exponent), one within the error of half way between two
 // decimal128 values, a result near or beyond the ends of the range, or |y ln x| below
 // 10^-36. The caller computes those another way.
-bool d128_powFixedPoint(D128 x, D128 y, Round rounding, Context *ctxnull, D128 *out);
+bool d128_powFixedPoint(D128 *out, D128 x, D128 y, Round rounding, Context *ctxnull);
 
 #endif

@@ -40,8 +40,8 @@ static inline int leadingZeros64(uint64_t x) { return clz_int_64((int64_t)x); }
 static inline int bitLength64(uint64_t x) { return 64 - leadingZeros64(x); }
 
 // divide128By64 is Go's bits.Div64, for hi < d.
-static inline uint64_t divide128By64(uint64_t hi, uint64_t lo, uint64_t d, uint64_t *rem) {
-    return udiv128(hi, lo, d, rem);
+static inline uint64_t divide128By64(uint64_t *rem, uint64_t hi, uint64_t lo, uint64_t d) {
+    return udiv128(rem, hi, lo, d);
 }
 
 // minInt is Go's built-in min or max.
@@ -235,34 +235,34 @@ static int topThreeWordsOfProduct(uint64_t z[3], const uint64_t w[6]) {
 // multiplyThreeWords is Go's mulWords3.
 static void multiplyThreeWords(uint64_t w[6], const uint64_t x[3], const uint64_t y[3]) {
     uint64_t c, h0, l0, h1, l1, h2, l2;
-    h0 = mul64(x[0], y[0], &l0);
-    h1 = mul64(x[0], y[1], &l1);
-    h2 = mul64(x[0], y[2], &l2);
+    h0 = mul64(&l0, x[0], y[0]);
+    h1 = mul64(&l1, x[0], y[1]);
+    h2 = mul64(&l2, x[0], y[2]);
     uint64_t w0 = l0;
-    uint64_t w1 = add64(l1, h0, 0, &c);
-    uint64_t w2 = add64(l2, h1, c, &c);
+    uint64_t w1 = add64(&c, l1, h0, 0);
+    uint64_t w2 = add64(&c, l2, h1, c);
     uint64_t w3 = h2 + c;
 
-    h0 = mul64(x[1], y[0], &l0);
-    h1 = mul64(x[1], y[1], &l1);
-    h2 = mul64(x[1], y[2], &l2);
-    w1 = add64(w1, l0, 0, &c);
-    w2 = add64(w2, l1, c, &c);
-    w3 = add64(w3, l2, c, &c);
+    h0 = mul64(&l0, x[1], y[0]);
+    h1 = mul64(&l1, x[1], y[1]);
+    h2 = mul64(&l2, x[1], y[2]);
+    w1 = add64(&c, w1, l0, 0);
+    w2 = add64(&c, w2, l1, c);
+    w3 = add64(&c, w3, l2, c);
     uint64_t w4 = c;
-    w2 = add64(w2, h0, 0, &c);
-    w3 = add64(w3, h1, c, &c);
+    w2 = add64(&c, w2, h0, 0);
+    w3 = add64(&c, w3, h1, c);
     w4 += h2 + c;
 
-    h0 = mul64(x[2], y[0], &l0);
-    h1 = mul64(x[2], y[1], &l1);
-    h2 = mul64(x[2], y[2], &l2);
-    w2 = add64(w2, l0, 0, &c);
-    w3 = add64(w3, l1, c, &c);
-    w4 = add64(w4, l2, c, &c);
+    h0 = mul64(&l0, x[2], y[0]);
+    h1 = mul64(&l1, x[2], y[1]);
+    h2 = mul64(&l2, x[2], y[2]);
+    w2 = add64(&c, w2, l0, 0);
+    w3 = add64(&c, w3, l1, c);
+    w4 = add64(&c, w4, l2, c);
     uint64_t w5 = c;
-    w3 = add64(w3, h0, 0, &c);
-    w4 = add64(w4, h1, c, &c);
+    w3 = add64(&c, w3, h0, 0);
+    w4 = add64(&c, w4, h1, c);
     w5 += h2 + c;
 
     w[0] = w0;
@@ -276,21 +276,21 @@ static void multiplyThreeWords(uint64_t w[6], const uint64_t x[3], const uint64_
 // squareThreeWords is Go's sqrWords3.
 static void squareThreeWords(uint64_t w[6], const uint64_t x[3]) {
     uint64_t c, c1, l02, l12;
-    uint64_t h01 = mul64(x[0], x[1], &c1);
-    uint64_t h02 = mul64(x[0], x[2], &l02);
-    uint64_t h12 = mul64(x[1], x[2], &l12);
-    uint64_t c2 = add64(h01, l02, 0, &c);
-    uint64_t c3 = add64(h02, l12, c, &c);
+    uint64_t h01 = mul64(&c1, x[0], x[1]);
+    uint64_t h02 = mul64(&l02, x[0], x[2]);
+    uint64_t h12 = mul64(&l12, x[1], x[2]);
+    uint64_t c2 = add64(&c, h01, l02, 0);
+    uint64_t c3 = add64(&c, h02, l12, c);
     uint64_t c4 = h12 + c;
 
     uint64_t w0, l1, l2;
-    uint64_t h0 = mul64(x[0], x[0], &w0);
-    uint64_t h1 = mul64(x[1], x[1], &l1);
-    uint64_t h2 = mul64(x[2], x[2], &l2);
-    uint64_t w1 = add64(c1 << 1, h0, 0, &c);
-    uint64_t w2 = add64(c2 << 1 | c1 >> 63, l1, c, &c);
-    uint64_t w3 = add64(c3 << 1 | c2 >> 63, h1, c, &c);
-    uint64_t w4 = add64(c4 << 1 | c3 >> 63, l2, c, &c);
+    uint64_t h0 = mul64(&w0, x[0], x[0]);
+    uint64_t h1 = mul64(&l1, x[1], x[1]);
+    uint64_t h2 = mul64(&l2, x[2], x[2]);
+    uint64_t w1 = add64(&c, c1 << 1, h0, 0);
+    uint64_t w2 = add64(&c, c2 << 1 | c1 >> 63, l1, c);
+    uint64_t w3 = add64(&c, c3 << 1 | c2 >> 63, h1, c);
+    uint64_t w4 = add64(&c, c4 << 1 | c3 >> 63, l2, c);
     uint64_t w5 = (c4 >> 63) + h2 + c;
 
     w[0] = w0;
@@ -343,9 +343,9 @@ static MultiWordFloat multiplyFloats(WordArena *a, int n, MultiWordFloat x, Mult
         uint64_t c = 0;
         for (int j = 0; j < y.wordCount; j++) {
             uint64_t lo, c1, c2;
-            uint64_t hi = mul64(x.words[i], y.words[j], &lo);
-            lo = add64(lo, w[i + j], 0, &c1);
-            lo = add64(lo, c, 0, &c2);
+            uint64_t hi = mul64(&lo, x.words[i], y.words[j]);
+            lo = add64(&c1, lo, w[i + j], 0);
+            lo = add64(&c2, lo, c, 0);
             w[i + j] = lo;
             c = hi + c1 + c2;
         }
@@ -368,8 +368,8 @@ static MultiWordFloat multiplyFloatByWord(WordArena *a, int n, MultiWordFloat x,
     uint64_t c = 0;
     for (int i = 0; i < x.wordCount; i++) {
         uint64_t lo, c1;
-        uint64_t hi = mul64(x.words[i], w, &lo);
-        p[i] = add64(lo, c, 0, &c1);
+        uint64_t hi = mul64(&lo, x.words[i], w);
+        p[i] = add64(&c1, lo, c, 0);
         c = hi + c1;
     }
     p[x.wordCount] = c;
@@ -380,7 +380,7 @@ static MultiWordFloat multiplyFloatByWord(WordArena *a, int n, MultiWordFloat x,
 
 // divideBySmallWord (Go's divSmall) returns the quotient and remainder of hi*2^64 + lo by d, for
 // hi < d < 2^32.
-static inline uint64_t divideBySmallWord(uint64_t hi, uint64_t lo, uint64_t d, uint64_t *rem) {
+static inline uint64_t divideBySmallWord(uint64_t *rem, uint64_t hi, uint64_t lo, uint64_t d) {
     uint64_t t = hi << 32 | lo >> 32;
     uint64_t qh = t / d, r = t % d;
     t = r << 32 | (lo & 0xffffffffu);
@@ -401,17 +401,17 @@ static MultiWordFloat divideFloatByWord(WordArena *a, int n, MultiWordFloat x, u
     uint64_t rem = 0;
     if (w >> 32 == 0) {
         for (int i = x.wordCount - 1; i >= 0; i--) {
-            q[i + k] = divideBySmallWord(rem, x.words[i], w, &rem);
+            q[i + k] = divideBySmallWord(&rem, rem, x.words[i], w);
         }
         for (int i = k - 1; i >= 0; i--) {
-            q[i] = divideBySmallWord(rem, 0, w, &rem);
+            q[i] = divideBySmallWord(&rem, rem, 0, w);
         }
     } else {
         for (int i = x.wordCount - 1; i >= 0; i--) {
-            q[i + k] = divide128By64(rem, x.words[i], w, &rem);
+            q[i + k] = divide128By64(&rem, rem, x.words[i], w);
         }
         for (int i = k - 1; i >= 0; i--) {
-            q[i] = divide128By64(rem, 0, w, &rem);
+            q[i] = divide128By64(&rem, rem, 0, w);
         }
     }
     MultiWordFloat z = normalizeIntoWords(r, n, q, lq, x.binaryExponent - 64 * k, x.negative);
@@ -504,10 +504,10 @@ static MultiWordFloat addFloats(WordArena *a, int n, MultiWordFloat x, MultiWord
         if (bs != 0) {
             low = w >> (64 - bs);
         }
-        t[i] = sub ? sub64(t[i], v, c, &c) : add64(t[i], v, c, &c);
+        t[i] = sub ? sub64(&c, t[i], v, c) : add64(&c, t[i], v, c);
     }
     for (int i = y.wordCount; (c | low) != 0; i++) {
-        t[i] = sub ? sub64(t[i], low, c, &c) : add64(t[i], low, c, &c);
+        t[i] = sub ? sub64(&c, t[i], low, c) : add64(&c, t[i], low, c);
         low = 0;
     }
     MultiWordFloat z = normalizeIntoWords(r, n, p, l, e, x.negative);
@@ -527,11 +527,11 @@ static uint64_t wordReciprocal(uint64_t d) { return vReciprocal_64_64_mgNewton(d
 // divideByReciprocal (Go's divRecip) returns the quotient and remainder of
 // hi*2^64 + lo by d, whose top bit is set and whose reciprocal is inv, for hi <
 // d.
-static uint64_t divideByReciprocal(uint64_t hi, uint64_t lo, uint64_t d, uint64_t inv, uint64_t *rem) {
+static uint64_t divideByReciprocal(uint64_t *rem, uint64_t hi, uint64_t lo, uint64_t d, uint64_t inv) {
     uint64_t q0, c;
-    uint64_t q = mul64(inv, hi, &q0);
-    q0 = add64(q0, lo, 0, &c);
-    q = add64(q, hi, c, &c);
+    uint64_t q = mul64(&q0, inv, hi);
+    q0 = add64(&c, q0, lo, 0);
+    q = add64(&c, q, hi, c);
     q++;
     uint64_t r = lo - q * d;
     if (r > q0) {
@@ -554,7 +554,7 @@ static void divideWords(uint64_t *q, int lq, uint64_t *u, const uint64_t *v, int
     if (nv == 1) {
         uint64_t r = 0;
         for (int i = lq - 1; i >= 0; i--) {
-            q[i] = divideByReciprocal(r, u[i], v[0], inv, &r);
+            q[i] = divideByReciprocal(&r, r, u[i], v[0], inv);
         }
         return;
     }
@@ -564,10 +564,10 @@ static void divideWords(uint64_t *q, int lq, uint64_t *u, const uint64_t *v, int
         uint64_t ujn = u[j + nv];
         if (ujn < vn1) {
             uint64_t rhat;
-            qhat = divideByReciprocal(ujn, u[j + nv - 1], vn1, inv, &rhat);
+            qhat = divideByReciprocal(&rhat, ujn, u[j + nv - 1], vn1, inv);
             for (;;) {
                 uint64_t lo;
-                uint64_t hi = mul64(qhat, vn2, &lo);
+                uint64_t hi = mul64(&lo, qhat, vn2);
                 if (hi < rhat || (hi == rhat && lo <= u[j + nv - 2])) {
                     break;
                 }
@@ -581,17 +581,17 @@ static void divideWords(uint64_t *q, int lq, uint64_t *u, const uint64_t *v, int
         uint64_t borrow = 0, carry = 0;
         for (int i = 0; i < nv; i++) {
             uint64_t lo, c;
-            uint64_t hi = mul64(qhat, v[i], &lo);
-            lo = add64(lo, carry, 0, &c);
+            uint64_t hi = mul64(&lo, qhat, v[i]);
+            lo = add64(&c, lo, carry, 0);
             carry = hi + c;
-            u[j + i] = sub64(u[j + i], lo, borrow, &borrow);
+            u[j + i] = sub64(&borrow, u[j + i], lo, borrow);
         }
-        u[j + nv] = sub64(u[j + nv], carry, borrow, &borrow);
+        u[j + nv] = sub64(&borrow, u[j + nv], carry, borrow);
         if (borrow != 0) {
             qhat--;
             uint64_t c = 0;
             for (int i = 0; i < nv; i++) {
-                u[j + i] = add64(u[j + i], v[i], c, &c);
+                u[j + i] = add64(&c, u[j + i], v[i], c);
             }
             u[j + nv] += c;
         }
@@ -631,7 +631,7 @@ bool divideU64Strings(uint64_t *quotient, const uint64_t *dividend, int dividend
         for (int i = dividendCount - 1; i >= 0; i--) {
             uint64_t below = (i > 0) ? dividend[i - 1] : 0;
             uint64_t word = (shift == 0) ? dividend[i] : (dividend[i] << shift | below >> (64 - shift));
-            quotient[i] = divideByReciprocal(remainder, word, normalized, inverse, &remainder);
+            quotient[i] = divideByReciprocal(&remainder, remainder, word, normalized, inverse);
         }
         quotient[dividendCount] = 0;
         return remainder != 0;
@@ -672,7 +672,7 @@ static UnsignedInt128 powerOfTen128(int k) {
         return makeUnsigned128(0, pow10_64(k));
     }
     uint64_t lo;
-    uint64_t hi = mul64(pow10_64(19), pow10_64(k - 19), &lo);
+    uint64_t hi = mul64(&lo, pow10_64(19), pow10_64(k - 19));
     return makeUnsigned128(hi, lo);
 }
 
@@ -695,39 +695,39 @@ static inline bool isZeroUnsigned128(UnsignedInt128 a) { return (a.hi | a.lo) ==
 // addUnsigned128 is Go's addU.
 static UnsignedInt128 addUnsigned128(UnsignedInt128 a, UnsignedInt128 b) {
     uint64_t c;
-    uint64_t lo = add64(a.lo, b.lo, 0, &c);
-    uint64_t hi = add64(a.hi, b.hi, c, &c);
+    uint64_t lo = add64(&c, a.lo, b.lo, 0);
+    uint64_t hi = add64(&c, a.hi, b.hi, c);
     return makeUnsigned128(hi, lo);
 }
 
 // subtractUnsigned128 is Go's subU.
 static UnsignedInt128 subtractUnsigned128(UnsignedInt128 a, UnsignedInt128 b) {
     uint64_t c;
-    uint64_t lo = sub64(a.lo, b.lo, 0, &c);
-    uint64_t hi = sub64(a.hi, b.hi, c, &c);
+    uint64_t lo = sub64(&c, a.lo, b.lo, 0);
+    uint64_t hi = sub64(&c, a.hi, b.hi, c);
     return makeUnsigned128(hi, lo);
 }
 
 // multiplyUnsigned128 (Go's mulU) returns a * b and whether it fits in 128 bits.
-static UnsignedInt128 multiplyUnsigned128(UnsignedInt128 a, UnsignedInt128 b, bool *fits) {
+static UnsignedInt128 multiplyUnsigned128(bool *fits, UnsignedInt128 a, UnsignedInt128 b) {
     if (a.hi != 0 && b.hi != 0) {
         *fits = false;
         return makeUnsigned128(0, 0);
     }
     uint64_t lo, l1, l2, c1, c2;
-    uint64_t hi = mul64(a.lo, b.lo, &lo);
-    uint64_t h1 = mul64(a.hi, b.lo, &l1);
-    uint64_t h2 = mul64(a.lo, b.hi, &l2);
-    hi = add64(hi, l1, 0, &c1);
-    hi = add64(hi, l2, 0, &c2);
+    uint64_t hi = mul64(&lo, a.lo, b.lo);
+    uint64_t h1 = mul64(&l1, a.hi, b.lo);
+    uint64_t h2 = mul64(&l2, a.lo, b.hi);
+    hi = add64(&c1, hi, l1, 0);
+    hi = add64(&c2, hi, l2, 0);
     *fits = (h1 | h2 | c1 | c2) == 0;
     return makeUnsigned128(hi, lo);
 }
 
 // divideUnsigned128ByWord (Go's divWordU) returns the quotient and remainder of a by d.
-static UnsignedInt128 divideUnsigned128ByWord(UnsignedInt128 a, uint64_t d, uint64_t *rem) {
+static UnsignedInt128 divideUnsigned128ByWord(uint64_t *rem, UnsignedInt128 a, uint64_t d) {
     uint64_t hi = a.hi / d, r = a.hi % d;
-    uint64_t lo = divide128By64(r, a.lo, d, &r);
+    uint64_t lo = divide128By64(&r, r, a.lo, d);
     *rem = r;
     return makeUnsigned128(hi, lo);
 }
@@ -751,11 +751,11 @@ static int decimalDigitCount128(UnsignedInt128 a) {
 
 // stripTrailingZeros128 (Go's stripU) returns a nonzero a without its trailing
 // decimal zeros, and how many there were.
-static UnsignedInt128 stripTrailingZeros128(UnsignedInt128 a, int *n) {
+static UnsignedInt128 stripTrailingZeros128(int *n, UnsignedInt128 a) {
     *n = 0;
     while ((a.lo & 1) == 0) {
         uint64_t r;
-        UnsignedInt128 q = divideUnsigned128ByWord(a, 10, &r);
+        UnsignedInt128 q = divideUnsigned128ByWord(&r, a, 10);
         if (r != 0) {
             break;
         }
@@ -766,7 +766,7 @@ static UnsignedInt128 stripTrailingZeros128(UnsignedInt128 a, int *n) {
 }
 
 // powerUnsigned128 (Go's powU) returns a^n and whether it fits in 128 bits.
-static UnsignedInt128 powerUnsigned128(UnsignedInt128 a, unsigned n, bool *ok) {
+static UnsignedInt128 powerUnsigned128(bool *ok, UnsignedInt128 a, unsigned n) {
     unsigned l = (unsigned)bitLengthUnsigned128(a);
     if (l > 1 && (n >= 128 || (l - 1) * n >= 128)) {
         *ok = false;
@@ -775,13 +775,13 @@ static UnsignedInt128 powerUnsigned128(UnsignedInt128 a, unsigned n, bool *ok) {
     UnsignedInt128 r = makeUnsigned128(0, 1);
     for (int i = bitLength64(n) - 1; i >= 0; i--) {
         bool fits;
-        r = multiplyUnsigned128(r, r, &fits);
+        r = multiplyUnsigned128(&fits, r, r);
         if (!fits) {
             *ok = false;
             return r;
         }
         if (((n >> i) & 1) != 0) {
-            r = multiplyUnsigned128(r, a, &fits);
+            r = multiplyUnsigned128(&fits, r, a);
             if (!fits) {
                 *ok = false;
                 return r;
@@ -840,16 +840,16 @@ static UnroundedResult exactResult(bool neg, UnsignedInt128 c, int64_t e, int64_
     int64_t k = minInt64(e - pref, (int64_t)(DECIMAL128_DIGITS - decimalDigitCount128(c)));
     if (k > 0) {
         bool fits;
-        c = multiplyUnsigned128(c, powerOfTen128((int)k), &fits);
+        c = multiplyUnsigned128(&fits, c, powerOfTen128((int)k));
         e -= k;
     }
     return (UnroundedResult){{UNPACKED_FINITE, neg, c, clampExponent(e)}, false};
 }
 
 // stripOperandTrailingZeros (Go's strip) returns x, finite and not zero, with no trailing zeros.
-static UnsignedInt128 stripOperandTrailingZeros(UnpackedDecimal x, int *e) {
+static UnsignedInt128 stripOperandTrailingZeros(int *e, UnpackedDecimal x) {
     int n;
-    UnsignedInt128 c = stripTrailingZeros128(x.coefficient, &n);
+    UnsignedInt128 c = stripTrailingZeros128(&n, x.coefficient);
     *e = x.exponent + n;
     return c;
 }
@@ -865,7 +865,7 @@ static inline bool isZeroOperand(UnpackedDecimal x) {
 
 // exactPower (Go's powExact) returns (c * 10^e)^n as N * 10^exp when that is a decimal of at most
 // 38 digits; c has no trailing zeros and n is not 0.
-static bool exactPower(UnsignedInt128 c, int e, int64_t n, UnsignedInt128 *N, int64_t *exp) {
+static bool exactPower(UnsignedInt128 *N, int64_t *exp, UnsignedInt128 c, int e, int64_t n) {
     *exp = multiplyExponent(e, n);
     if (isOneUnsigned128(c)) {
         *N = c;
@@ -876,7 +876,7 @@ static bool exactPower(UnsignedInt128 c, int e, int64_t n, UnsignedInt128 *N, in
     }
     bool ok;
     if (n > 0) {
-        *N = powerUnsigned128(c, (unsigned)n, &ok);
+        *N = powerUnsigned128(&ok, c, (unsigned)n);
         return ok;
     }
     int64_t m = -n;
@@ -886,7 +886,7 @@ static bool exactPower(UnsignedInt128 c, int e, int64_t n, UnsignedInt128 *N, in
         if (a > 55) {
             return false;
         }
-        *N = powerUnsigned128(makeUnsigned128(0, 5), (unsigned)a, &ok);
+        *N = powerUnsigned128(&ok, makeUnsigned128(0, 5), (unsigned)a);
         *exp -= a;
         return ok;
     }
@@ -894,7 +894,7 @@ static bool exactPower(UnsignedInt128 c, int e, int64_t n, UnsignedInt128 *N, in
     int64_t b = 0;
     for (;;) {
         uint64_t r;
-        UnsignedInt128 q = divideUnsigned128ByWord(c, 5, &r);
+        UnsignedInt128 q = divideUnsigned128ByWord(&r, c, 5);
         if (r != 0) {
             break;
         }
@@ -913,9 +913,9 @@ static bool exactPower(UnsignedInt128 c, int e, int64_t n, UnsignedInt128 *N, in
 // onePlusOperand (Go's onePlus) returns 1 + x as c * 10^e with c below 10^38
 // and no trailing zeros, if it can be written so. x is finite, not zero and
 // above -1.
-static bool onePlusOperand(UnpackedDecimal x, UnsignedInt128 *cOut, int *eOut) {
+static bool onePlusOperand(UnsignedInt128 *cOut, int *eOut, UnpackedDecimal x) {
     int e;
-    UnsignedInt128 c = stripOperandTrailingZeros(x, &e);
+    UnsignedInt128 c = stripOperandTrailingZeros(&e, x);
     *cOut = c;
     *eOut = e;
     if (e >= 0) {
@@ -923,13 +923,13 @@ static bool onePlusOperand(UnpackedDecimal x, UnsignedInt128 *cOut, int *eOut) {
             return false;
         }
         bool fits;
-        UnsignedInt128 v = multiplyUnsigned128(c, powerOfTen128(e), &fits);
+        UnsignedInt128 v = multiplyUnsigned128(&fits, c, powerOfTen128(e));
         if (!fits || cmpUnsigned128(v, powerOfTen128(38)) >= 0) {
             return false;
         }
         v = addUnsigned128(v, makeUnsigned128(0, 1));
         int n;
-        v = stripTrailingZeros128(v, &n);
+        v = stripTrailingZeros128(&n, v);
         *cOut = v;
         *eOut = n;
         return cmpUnsigned128(v, powerOfTen128(38)) < 0;
@@ -940,7 +940,7 @@ static bool onePlusOperand(UnpackedDecimal x, UnsignedInt128 *cOut, int *eOut) {
     UnsignedInt128 one = powerOfTen128(-e);
     c = x.negative ? subtractUnsigned128(one, c) : addUnsigned128(one, c);
     int n;
-    c = stripTrailingZeros128(c, &n);
+    c = stripTrailingZeros128(&n, c);
     *cOut = c;
     *eOut = e + n;
     return true;
@@ -984,10 +984,10 @@ static MultiWordFloat divideFloatByPowerOfTen(WordArena *a, int n, MultiWordFloa
     uint64_t *q = arenaTakeWords(a, lq);
     uint64_t rem = 0;
     for (int i = x.wordCount - 1; i >= 0; i--) {
-        q[i + kw] = udiv128_pow10(rem, x.words[i], k, &rem);
+        q[i + kw] = udiv128_pow10(&rem, rem, x.words[i], k);
     }
     for (int i = kw - 1; i >= 0; i--) {
-        q[i] = udiv128_pow10(rem, 0, k, &rem);
+        q[i] = udiv128_pow10(&rem, rem, 0, k);
     }
     MultiWordFloat z = normalizeIntoWords(r, n, q, lq, x.binaryExponent - 64 * kw, x.negative);
     arenaReleaseToMark(a, m);
@@ -1046,16 +1046,16 @@ static MultiWordFloat exactPowerOfTenFloat(WordArena *a, int k) {
     }
     UnsignedInt128 x = powerOfTen128(38), y = powerOfTen128(k - 38);
     uint64_t w[4], c, hi, lo;
-    w[1] = mul64(x.lo, y.lo, &w[0]);
-    hi = mul64(x.hi, y.lo, &lo);
-    w[1] = add64(w[1], lo, 0, &c);
+    w[1] = mul64(&w[0], x.lo, y.lo);
+    hi = mul64(&lo, x.hi, y.lo);
+    w[1] = add64(&c, w[1], lo, 0);
     w[2] = hi + c;
-    hi = mul64(x.lo, y.hi, &lo);
-    w[1] = add64(w[1], lo, 0, &c);
-    w[2] = add64(w[2], hi, c, &c);
+    hi = mul64(&lo, x.lo, y.hi);
+    w[1] = add64(&c, w[1], lo, 0);
+    w[2] = add64(&c, w[2], hi, c);
     w[3] = c;
-    hi = mul64(x.hi, y.hi, &lo);
-    w[2] = add64(w[2], lo, 0, &c);
+    hi = mul64(&lo, x.hi, y.hi);
+    w[2] = add64(&c, w[2], lo, 0);
     w[3] += hi + c;
     int l = 4;
     while (w[l - 1] == 0) {
@@ -1253,7 +1253,7 @@ static MultiWordFloat ln10Float(WordArena *a, int n) {
 // multiplyWordsTo128 is Go's mulWordU.
 static UnsignedInt128 multiplyWordsTo128(uint64_t a, uint64_t b) {
     uint64_t lo;
-    uint64_t hi = mul64(a, b, &lo);
+    uint64_t hi = mul64(&lo, a, b);
     return makeUnsigned128(hi, lo);
 }
 
@@ -1295,11 +1295,11 @@ static MultiWordFloat naturalLog(WordArena *a, int n, UnsignedInt128 c, int e) {
 static MultiWordFloat naturalLogOnePlus(WordArena *a, int n, UnpackedDecimal x) {
     UnsignedInt128 c;
     int e;
-    if (onePlusOperand(x, &c, &e)) {
+    if (onePlusOperand(&c, &e, x)) {
         return naturalLog(a, n, c, e);
     }
     int m = arenaCurrentMark(a);
-    c = stripOperandTrailingZeros(x, &e);
+    c = stripOperandTrailingZeros(&e, x);
     MultiWordFloat xf = floatFromDecimal(a, n, x.negative, c, e);
     MultiWordFloat two = floatFromWord(a, n, 2);
     if (e < 0) {
@@ -1330,7 +1330,7 @@ static uint64_t wordAtBit(MultiWordFloat x, int p) {
 }
 
 // integerPartAndNearness is Go's mpFloor.
-static bool integerPartAndNearness(MultiWordFloat x, int guard, uint64_t *hi, uint64_t *lo, bool *near) {
+static bool integerPartAndNearness(uint64_t *hi, uint64_t *lo, bool *near, MultiWordFloat x, int guard) {
     int fracBits = -x.binaryExponent;
     if (x.wordCount == 0 || fracBits < guard + 2 || binaryExponentAbove(x) > 128) {
         *hi = *lo = 0;
@@ -1421,7 +1421,7 @@ static MultiWordFloat exponential(WordArena *a, int n, MultiWordFloat t, int *ev
     MultiWordFloat half = {&halfWord, 1, -64, t.negative};
     uint64_t hi, lo;
     bool near;
-    integerPartAndNearness(addFloats(a, 2, divideFloats(a, 2, t, ln2), half), 0, &hi, &lo, &near);
+    integerPartAndNearness(&hi, &lo, &near, addFloats(a, 2, divideFloats(a, 2, t, ln2), half), 0);
     int64_t k = (int64_t)lo;
     if (t.negative) {
         k = -k;
@@ -1443,13 +1443,13 @@ static MultiWordFloat exponential(WordArena *a, int n, MultiWordFloat t, int *ev
 // leadingDecimalDigits (Go's mpDigits) returns the first k digits of v, which is positive: c with
 // 10^(k-1) <= c < 10^k and c <= v/10^q < c+1. It returns false if an error of
 // up to 2^GUARD_BITS units in the last place of v could change c.
-static bool leadingDecimalDigits(WordArena *a, int n, MultiWordFloat v, int k, UnsignedInt128 *c, int *qOut) {
+static bool leadingDecimalDigits(UnsignedInt128 *c, int *qOut, WordArena *a, int n, MultiWordFloat v, int k) {
     int q = (int)(((int64_t)(binaryExponentAbove(v) - 1) * LOG10_TWO) >> 40) - (k - 1);
     for (int try = 0; try < 4; try++) {
         int m = arenaCurrentMark(a);
         uint64_t hi, lo;
         bool near;
-        bool fits = integerPartAndNearness(scaleByPowerOfTen(a, n, v, q), GUARD_BITS, &hi, &lo, &near);
+        bool fits = integerPartAndNearness(&hi, &lo, &near, scaleByPowerOfTen(a, n, v, q), GUARD_BITS);
         arenaReleaseToMark(a, m);
         *c = makeUnsigned128(hi, lo);
         *qOut = q;
@@ -1703,7 +1703,7 @@ static UnroundedResult evaluateWithRisingPrecision(bool neg, UnpackedDecimal nea
             int j = k - decimalDigitCount128(r.value.coefficient);
             if (j > 0) {
                 bool fits;
-                r.value.coefficient = multiplyUnsigned128(r.value.coefficient, powerOfTen128(j), &fits);
+                r.value.coefficient = multiplyUnsigned128(&fits, r.value.coefficient, powerOfTen128(j));
                 r.value.exponent -= j;
             }
             if (ev == EVALUATION_JUST_BELOW) {
@@ -1722,7 +1722,7 @@ static UnroundedResult evaluateWithRisingPrecision(bool neg, UnpackedDecimal nea
         default: {
             UnsignedInt128 c;
             int q;
-            bool ok = leadingDecimalDigits(&a, n, x, k, &c, &q);
+            bool ok = leadingDecimalDigits(&c, &q, &a, n, x, k);
             if (a.overflowed) {
                 continue;
             }
@@ -1762,10 +1762,10 @@ UnroundedResult multiPrecisionPown128(UnpackedDecimal x, int64_t n) {
         return infinityResult(neg);
     }
     int e;
-    UnsignedInt128 c = stripOperandTrailingZeros(x, &e);
+    UnsignedInt128 c = stripOperandTrailingZeros(&e, x);
     UnsignedInt128 N;
     int64_t exp;
-    if (exactPower(c, e, n, &N, &exp)) {
+    if (exactPower(&N, &exp, c, e, n)) {
         return exactResult(neg, N, exp, multiplyExponent(x.exponent, n));
     }
     EvaluationKind op = (n <= MAX_POWER_BY_SQUARING && n >= -MAX_POWER_BY_SQUARING)
@@ -1796,7 +1796,7 @@ UnroundedResult multiPrecisionCompound128(UnpackedDecimal x, int64_t n) {
     if (isZeroOperand(x) || n == 0) {
         if (x.negative && !isZeroOperand(x)) {
             int e;
-            UnsignedInt128 c = stripOperandTrailingZeros(x, &e);
+            UnsignedInt128 c = stripOperandTrailingZeros(&e, x);
             if (!isBelowOne(c, e) && !isExactlyOne(c, e)) {
                 return nanResult(); // x < -1, even for n = 0
             }
@@ -1804,7 +1804,7 @@ UnroundedResult multiPrecisionCompound128(UnpackedDecimal x, int64_t n) {
         return oneResult();
     }
     int e;
-    UnsignedInt128 c = stripOperandTrailingZeros(x, &e);
+    UnsignedInt128 c = stripOperandTrailingZeros(&e, x);
     if (x.negative && !isBelowOne(c, e)) {
         if (!isExactlyOne(c, e)) {
             return nanResult(); // x < -1
@@ -1818,12 +1818,12 @@ UnroundedResult multiPrecisionCompound128(UnpackedDecimal x, int64_t n) {
     }
     UnsignedInt128 b;
     int eb;
-    bool shortB = onePlusOperand(x, &b, &eb);
+    bool shortB = onePlusOperand(&b, &eb, x);
     UnpackedDecimal none = {UNPACKED_FINITE, false, {0, 0}, 0};
     if (shortB) {
         UnsignedInt128 N;
         int64_t exp;
-        if (exactPower(b, eb, n, &N, &exp)) {
+        if (exactPower(&N, &exp, b, eb, n)) {
             return exactResult(false, N, exp, multiplyExponent(minInt(x.exponent, 0), n));
         }
     }
@@ -1838,7 +1838,7 @@ UnroundedResult multiPrecisionCompound128(UnpackedDecimal x, int64_t n) {
     // x is 10^37 or more: the result is x^n, a little more or less of it.
     UnsignedInt128 N = {0, 0};
     int64_t exp = 0;
-    bool exact = exactPower(c, e, n, &N, &exp);
+    bool exact = exactPower(&N, &exp, c, e, n);
     uint64_t an = (n < 0) ? (uint64_t)(-n) : (uint64_t)n;
     int bit = bitLength64(an) + 1 - 3 * (decimalDigitCount128(c) - 1 + e);
     UnpackedDecimal near = {UNPACKED_FINITE, false, N, clampExponent(exp)};
@@ -1850,7 +1850,7 @@ UnroundedResult multiPrecisionCompound128(UnpackedDecimal x, int64_t n) {
 // MARK: - exp, exp10, log, log10, rootn and pow
 
 // rootUnsigned128 (Go's rootU) returns the integer u with u^n == a, if there is one, for n >= 1.
-static bool rootUnsigned128(UnsignedInt128 a, unsigned n, UnsignedInt128 *root) {
+static bool rootUnsigned128(UnsignedInt128 *root, UnsignedInt128 a, unsigned n) {
     if (n == 1 || isOneUnsigned128(a)) {
         *root = a;
         return true;
@@ -1868,25 +1868,25 @@ static bool rootUnsigned128(UnsignedInt128 a, unsigned n, UnsignedInt128 *root) 
             t.lo |= (uint64_t)1 << b;
         }
         bool ok;
-        UnsignedInt128 p = powerUnsigned128(t, n, &ok);
+        UnsignedInt128 p = powerUnsigned128(&ok, t, n);
         if (ok && cmpUnsigned128(p, a) <= 0) {
             u = t;
         }
     }
     bool ok;
-    UnsignedInt128 p = powerUnsigned128(u, n, &ok);
+    UnsignedInt128 p = powerUnsigned128(&ok, u, n);
     *root = u;
     return ok && cmpUnsigned128(p, a) == 0;
 }
 
 // divideUnsigned128ByPowerOfTen (Go's divPow10U) returns a / 10^k truncated, for k in [0, 38], and
 // whether the division is exact.
-static UnsignedInt128 divideUnsigned128ByPowerOfTen(UnsignedInt128 a, int k, bool *exact) {
+static UnsignedInt128 divideUnsigned128ByPowerOfTen(bool *exact, UnsignedInt128 a, int k) {
     *exact = true;
     while (k > 0) {
         int j = minInt(k, 19);
         uint64_t r;
-        udiv128by64_pow10(a.hi, a.lo, j, &a.hi, &a.lo, &r);
+        udiv128by64_pow10(&a.hi, &a.lo, &r, a.hi, a.lo, j);
         *exact = *exact && r == 0;
         k -= j;
     }
@@ -1917,7 +1917,7 @@ static const UnpackedDecimal NO_NEAR = {UNPACKED_FINITE, false, {0, 0}, 0};
 // multiPrecisionExp128 is Go's expDec, for a finite x other than zero.
 UnroundedResult multiPrecisionExp128(UnpackedDecimal x) {
     int e;
-    UnsignedInt128 c = stripOperandTrailingZeros(x, &e);
+    UnsignedInt128 c = stripOperandTrailingZeros(&e, x);
     Evaluation v = {.kind = EVALUATE_EXP, .baseCoefficient = c, .baseExponent = e, .negative = x.negative};
     return evaluateWithRisingPrecision(false, NO_NEAR, &v);
 }
@@ -1926,7 +1926,7 @@ UnroundedResult multiPrecisionExp128(UnpackedDecimal x) {
 // an integer x gives 1 * 10^x exactly; any other x an irrational value.
 UnroundedResult multiPrecisionExp10_128(UnpackedDecimal x) {
     int e;
-    UnsignedInt128 c = stripOperandTrailingZeros(x, &e);
+    UnsignedInt128 c = stripOperandTrailingZeros(&e, x);
     if (e >= 0) {
         int64_t k = (int64_t)c.lo * (int64_t)powerOfTen128(e).lo; // below 10^6
         return exactResult(false, makeUnsigned128(0, 1), x.negative ? -k : k, x.negative ? -k : k);
@@ -1938,7 +1938,7 @@ UnroundedResult multiPrecisionExp10_128(UnpackedDecimal x) {
 // multiPrecisionLog128 is Go's logDec, for a finite x above zero.
 UnroundedResult multiPrecisionLog128(UnpackedDecimal x, bool base10) {
     int e;
-    UnsignedInt128 c = stripOperandTrailingZeros(x, &e);
+    UnsignedInt128 c = stripOperandTrailingZeros(&e, x);
     if (isOneUnsigned128(c) && (base10 || e == 0)) {
         // The logarithm of 1 is 0, and log10 of 10^e is e. No other logarithm is rational.
         int64_t a = (e < 0) ? -(int64_t)e : e;
@@ -1952,20 +1952,20 @@ UnroundedResult multiPrecisionLog128(UnpackedDecimal x, bool base10) {
 // (Go's expBaseDec with base 2, whose whole numbers are pown). 2^(p/q) for q > 1 is irrational.
 UnroundedResult multiPrecisionExp2_128(UnpackedDecimal x) {
     int e;
-    UnsignedInt128 c = stripOperandTrailingZeros(x, &e);
+    UnsignedInt128 c = stripOperandTrailingZeros(&e, x);
     Evaluation v = {.kind = EVALUATE_EXP2, .baseCoefficient = c, .baseExponent = e, .negative = x.negative};
     return evaluateWithRisingPrecision(false, NO_NEAR, &v);
 }
 
 // powerOfTwoExponent reports whether c * 10^e, c without trailing zeros, is 2^k, and sets *k.
-static bool powerOfTwoExponent(UnsignedInt128 c, int e, int *k) {
+static bool powerOfTwoExponent(int *k, UnsignedInt128 c, int e) {
     if (e == 0 && (c.hi & (c.hi - (c.lo == 0))) == 0 && ((c.hi == 0) ? (c.lo & (c.lo - 1)) == 0 : c.lo == 0)) {
         *k = bitLengthUnsigned128(c) - 1;
         return true;
     }
     if (e < 0 && -e <= 55) { // 2^e = 5^-e * 10^e
         bool ok;
-        UnsignedInt128 p = powerUnsigned128(makeUnsigned128(0, 5), (unsigned)-e, &ok);
+        UnsignedInt128 p = powerUnsigned128(&ok, makeUnsigned128(0, 5), (unsigned)-e);
         if (ok && cmpUnsigned128(p, c) == 0) {
             *k = e;
             return true;
@@ -1978,8 +1978,8 @@ static bool powerOfTwoExponent(UnsignedInt128 c, int e, int *k) {
 // has a rational log2, k.
 UnroundedResult multiPrecisionLog2_128(UnpackedDecimal x) {
     int e, k;
-    UnsignedInt128 c = stripOperandTrailingZeros(x, &e);
-    if (powerOfTwoExponent(c, e, &k)) {
+    UnsignedInt128 c = stripOperandTrailingZeros(&e, x);
+    if (powerOfTwoExponent(&k, c, e)) {
         return exactResult(k < 0, makeUnsigned128(0, (uint64_t)((k < 0) ? -(int64_t)k : k)), 0, 0);
     }
     Evaluation v = {.kind = EVALUATE_LOG2, .baseCoefficient = c, .baseExponent = e};
@@ -1992,7 +1992,7 @@ UnroundedResult multiPrecisionLog2_128(UnpackedDecimal x) {
 UnroundedResult multiPrecisionLogOnePlus128(UnpackedDecimal x, int base) {
     UnsignedInt128 b;
     int eb;
-    if (base != 0 && onePlusOperand(x, &b, &eb)) {
+    if (base != 0 && onePlusOperand(&b, &eb, x)) {
         int64_t k = 0;
         bool exact = false;
         if (base == 10) {
@@ -2004,7 +2004,7 @@ UnroundedResult multiPrecisionLogOnePlus128(UnpackedDecimal x, int base) {
             k = bitLengthUnsigned128(b) - 1;
         } else if (eb < 0 && -eb <= 55) {
             bool ok;
-            UnsignedInt128 p = powerUnsigned128(makeUnsigned128(0, 5), (unsigned)-eb, &ok);
+            UnsignedInt128 p = powerUnsigned128(&ok, makeUnsigned128(0, 5), (unsigned)-eb);
             exact = ok && cmpUnsigned128(p, b) == 0; // 5^-eb * 10^eb = 2^eb
             k = eb;
         }
@@ -2013,7 +2013,7 @@ UnroundedResult multiPrecisionLogOnePlus128(UnpackedDecimal x, int base) {
         }
     }
     int e;
-    UnsignedInt128 c = stripOperandTrailingZeros(x, &e);
+    UnsignedInt128 c = stripOperandTrailingZeros(&e, x);
     // The number a result just above or below is: x for a tiny x (base e), k for x = 10^k (base 10).
     UnpackedDecimal near = {UNPACKED_FINITE, false, c, e};
     int64_t tenPower = 0;
@@ -2032,7 +2032,7 @@ UnroundedResult multiPrecisionLogOnePlus128(UnpackedDecimal x, int base) {
 UnroundedResult multiPrecisionExpMinusOne128(UnpackedDecimal x, int base) {
     bool base10 = base == 10;
     int e;
-    UnsignedInt128 c = stripOperandTrailingZeros(x, &e);
+    UnsignedInt128 c = stripOperandTrailingZeros(&e, x);
     if (base == 2 && e >= 0) {
         // 2^k - 1, k = +-c * 10^e below 10^6 in size: exact when short enough. For k > 0 it is
         // 2^k - 1, odd; for k < 0 it is -(1 - 2^k) = -(10^-k - 5^-k) * 10^k, ending in a 5.
@@ -2044,7 +2044,7 @@ UnroundedResult multiPrecisionExpMinusOne128(UnpackedDecimal x, int base) {
         }
         if (x.negative && k <= 38) {
             bool ok;
-            UnsignedInt128 five = powerUnsigned128(makeUnsigned128(0, 5), (unsigned)k, &ok);
+            UnsignedInt128 five = powerUnsigned128(&ok, makeUnsigned128(0, 5), (unsigned)k);
             return exactResult(true, subtractUnsigned128(powerOfTen128((int)k), five), -k, 0);
         }
     }
@@ -2081,18 +2081,18 @@ UnroundedResult multiPrecisionExpMinusOne128(UnpackedDecimal x, int base) {
 UnroundedResult multiPrecisionRootn128(UnpackedDecimal x, int64_t n) {
     bool neg = x.negative && (n & 1) != 0;
     int e;
-    UnsignedInt128 c = stripOperandTrailingZeros(x, &e);
+    UnsignedInt128 c = stripOperandTrailingZeros(&e, x);
     uint64_t a = (n < 0) ? (uint64_t)0 - (uint64_t)n : (uint64_t)n;
     if (e == 0 || (a <= FAR_EXPONENT && (int64_t)e % (int64_t)a == 0)) {
         // The root is rational only if c is an nth power and the exponent a multiple of n: c
         // has no trailing zeros, so neither has an nth power it might be.
         UnsignedInt128 u;
-        if (rootUnsigned128(c, (a > 128) ? 128u : (unsigned)a, &u)) {
+        if (rootUnsigned128(&u, c, (a > 128) ? 128u : (unsigned)a)) {
             int64_t sgn = (n < 0) ? -1 : 1;
             int q = (e != 0) ? e / (int)a : 0;
             UnsignedInt128 N;
             int64_t exp;
-            if (exactPower(u, q, sgn, &N, &exp)) {
+            if (exactPower(&N, &exp, u, q, sgn)) {
                 return exactResult(neg, N, exp, floorDivide(x.exponent, n));
             }
         }
@@ -2110,7 +2110,7 @@ static int64_t preferredPowerExponent(UnpackedDecimal y, int q) {
         a = -a;
     }
     bool ok;
-    UnsignedInt128 m = multiplyUnsigned128(y.coefficient, makeUnsigned128(0, (uint64_t)a), &ok);
+    UnsignedInt128 m = multiplyUnsigned128(&ok, y.coefficient, makeUnsigned128(0, (uint64_t)a));
     bool exact = true;
     if (ok && isZeroUnsigned128(m)) {
         // 0
@@ -2118,12 +2118,12 @@ static int64_t preferredPowerExponent(UnpackedDecimal y, int q) {
                        (y.exponent > 7 || m.hi != 0 || m.lo >= FAR_EXPONENT))) {
         m = makeUnsigned128(0, FAR_EXPONENT);
     } else if (y.exponent > 0) {
-        m = multiplyUnsigned128(m, powerOfTen128(y.exponent), &ok);
+        m = multiplyUnsigned128(&ok, m, powerOfTen128(y.exponent));
     } else if (y.exponent < -38) {
         exact = isZeroUnsigned128(m);
         m = makeUnsigned128(0, 0);
     } else if (y.exponent < 0) {
-        m = divideUnsigned128ByPowerOfTen(m, -y.exponent, &exact);
+        m = divideUnsigned128ByPowerOfTen(&exact, m, -y.exponent);
     }
     int64_t v = FAR_EXPONENT;
     if (m.hi == 0 && m.lo < FAR_EXPONENT) {
@@ -2145,11 +2145,11 @@ int64_t multiPrecisionPreferredPowerExponent(UnpackedDecimal y, int q) { return 
 
 UnroundedResult multiPrecisionPow128(UnpackedDecimal x, UnpackedDecimal y) {
     int ex, ey;
-    UnsignedInt128 cx = stripOperandTrailingZeros(x, &ex), cy = stripOperandTrailingZeros(y, &ey);
+    UnsignedInt128 cx = stripOperandTrailingZeros(&ex, x), cy = stripOperandTrailingZeros(&ey, y);
     bool yInt = ey >= 0, yOdd = ey == 0 && (cy.lo & 1) != 0;
     if (yInt && ey <= 18) {
         bool fits;
-        UnsignedInt128 v = multiplyUnsigned128(cy, powerOfTen128(ey), &fits);
+        UnsignedInt128 v = multiplyUnsigned128(&fits, cy, powerOfTen128(ey));
         if (fits && v.hi == 0 && v.lo < ((uint64_t)1 << 62)) {
             int64_t yn = (int64_t)v.lo;
             return multiPrecisionPown128(x, y.negative ? -yn : yn);
@@ -2165,14 +2165,14 @@ UnroundedResult multiPrecisionPow128(UnpackedDecimal x, UnpackedDecimal y) {
             return exactResult(neg, makeUnsigned128(0, 1), 0, pref); // |x| is 1
         }
         bool ok;
-        UnsignedInt128 m = multiplyUnsigned128(cy, makeUnsigned128(0, (uint64_t)a), &ok);
+        UnsignedInt128 m = multiplyUnsigned128(&ok, cy, makeUnsigned128(0, (uint64_t)a));
         if (ey > 0) {
             m = makeUnsigned128(0, FAR_EXPONENT);
             ok = true;
         } else if (ey < 0) {
             ok = ok && -ey <= 38;
             if (ok) {
-                m = divideUnsigned128ByPowerOfTen(m, -ey, &ok);
+                m = divideUnsigned128ByPowerOfTen(&ok, m, -ey);
             }
         }
         if (ok) {
@@ -2192,7 +2192,7 @@ UnroundedResult multiPrecisionPow128(UnpackedDecimal x, UnpackedDecimal y) {
         int v2 = 0, v5 = 0;
         for (UnsignedInt128 t = cy;; v5++) {
             uint64_t r;
-            UnsignedInt128 q = divideUnsigned128ByWord(t, 5, &r);
+            UnsignedInt128 q = divideUnsigned128ByWord(&r, t, 5);
             if (r != 0) {
                 break;
             }
@@ -2206,7 +2206,7 @@ UnroundedResult multiPrecisionPow128(UnpackedDecimal x, UnpackedDecimal y) {
                 q *= 5;
             }
             UnsignedInt128 u;
-            if (q <= 127 && (int64_t)ex % q == 0 && rootUnsigned128(cx, (unsigned)q, &u)) {
+            if (q <= 127 && (int64_t)ex % q == 0 && rootUnsigned128(&u, cx, (unsigned)q)) {
                 // p = cy / (2^(-ey-a) * 5^(-ey-b)), an exact division.
                 UnsignedInt128 p = cy;
                 unsigned s = (unsigned)(-ey - a);
@@ -2217,7 +2217,7 @@ UnroundedResult multiPrecisionPow128(UnpackedDecimal x, UnpackedDecimal y) {
                 }
                 for (int i = -ey - b; i > 0; i--) {
                     uint64_t r;
-                    p = divideUnsigned128ByWord(p, 5, &r);
+                    p = divideUnsigned128ByWord(&r, p, 5);
                 }
                 if (p.hi == 0 && p.lo <= ((uint64_t)1 << 31)) {
                     int64_t pn = (int64_t)p.lo;
@@ -2226,7 +2226,7 @@ UnroundedResult multiPrecisionPow128(UnpackedDecimal x, UnpackedDecimal y) {
                     }
                     UnsignedInt128 N;
                     int64_t exp;
-                    if (exactPower(u, (int)((int64_t)ex / q), pn, &N, &exp)) {
+                    if (exactPower(&N, &exp, u, (int)((int64_t)ex / q), pn)) {
                         return exactResult(false, N, exp, pref);
                     }
                 }

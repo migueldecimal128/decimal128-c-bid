@@ -117,7 +117,7 @@ static D128 digestDecimal(DigestRng *rng) {
     char text[64];
     digestDecimalString(rng, text);
     D128 x;
-    if (!d128_parse(text, &x)) {
+    if (!d128_parse(&x, text)) {
         fprintf(stderr, "digest operand did not parse: %s\n", text);
         exit(2);
     }

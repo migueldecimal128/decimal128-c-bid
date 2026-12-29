@@ -57,7 +57,7 @@ PRIM_ALWAYS_INLINE D128 addSub_slow_tte(D128 x, D128 y, bool isSub) {
             // chosen by a select (either way about half the time). An exact zero
             // is +0.
             uint64_t d;
-            uint64_t bw = subBorrow64(0, (uint64_t)d128_coeffLo64(x), (uint64_t)d128_coeffLo64(y), &d);
+            uint64_t bw = subBorrow64(&d, 0, (uint64_t)d128_coeffLo64(x), (uint64_t)d128_coeffLo64(y));
             if (bw != 0) {
                 d = (uint64_t)d128_coeffLo64(y) - (uint64_t)d128_coeffLo64(x);
             }
@@ -88,17 +88,17 @@ PRIM_ALWAYS_INLINE D128 addSub_slow_tte(D128 x, D128 y, bool isSub) {
         uint64_t gap = (uint64_t)(d128_hi64QExp(ah) - d128_hi64QExp(bh));
         if (gap <= 19) {
             uint64_t hi;
-            uint64_t lo = umulFull_64_64x64(al, (uint64_t)pow10_128_dw0((int)gap), &hi);
+            uint64_t lo = umulFull_64_64x64(&hi, al, (uint64_t)pow10_128_dw0((int)gap));
             int64_t sign = ah & ADDSUB_TTE_SIGN;
             if (((ah ^ bh) & ADDSUB_TTE_SIGN) == 0) {
-                uint64_t c = addCarry64(0, lo, bl, &lo);
+                uint64_t c = addCarry64(&lo, 0, lo, bl);
                 hi += c;
             } else {
                 // a * 10^gap - b is negative only when a * 10^gap is below 2^64:
                 // then b's magnitude, the larger, less it, by a select.
                 uint64_t d;
-                uint64_t b = subBorrow64(0, lo, bl, &d);
-                uint64_t bw = subBorrow64(b, hi, 0, &hi);
+                uint64_t b = subBorrow64(&d, 0, lo, bl);
+                uint64_t bw = subBorrow64(&hi, b, hi, 0);
                 lo = d;
                 if (bw != 0) {
                     lo = 0 - d;
@@ -110,8 +110,8 @@ PRIM_ALWAYS_INLINE D128 addSub_slow_tte(D128 x, D128 y, bool isSub) {
                 }
             }
             // Below 10^34: the borrow of the subtraction.
-            uint64_t bw = subBorrow64(0, lo, (uint64_t)pow10_128_dw0(34), &z);
-            bw = subBorrow64(bw, hi, (uint64_t)pow10_128_dw1(34), &z);
+            uint64_t bw = subBorrow64(&z, 0, lo, (uint64_t)pow10_128_dw0(34));
+            bw = subBorrow64(&z, bw, hi, (uint64_t)pow10_128_dw1(34));
             if (bw != 0) {
                 return d128_make((int64_t)lo, (bh & ADDSUB_TTE_EXP_MASK) | sign | (int64_t)hi);
             }
@@ -143,10 +143,10 @@ PRIM_ALWAYS_INLINE D128 addSub_rest_tte(D128 x, D128 y, bool isSub) {
         if ((((uint64_t)xh ^ (uint64_t)yh) >> D128_HI64_COEFF_BITS) == 0) {
             // One exponent and one sign: the two-word sum, exact below 10^34.
             uint64_t lo;
-            uint64_t c = addCarry64(0, (uint64_t)d128_coeffLo64(x), (uint64_t)d128_coeffLo64(y), &lo);
+            uint64_t c = addCarry64(&lo, 0, (uint64_t)d128_coeffLo64(x), (uint64_t)d128_coeffLo64(y));
             uint64_t hi = ((uint64_t)xh & ADDSUB_TTE_HI49) + ((uint64_t)yh & ADDSUB_TTE_HI49) + c;
-            uint64_t bw = subBorrow64(0, lo, (uint64_t)pow10_128_dw0(34), &z);
-            bw = subBorrow64(bw, hi, (uint64_t)pow10_128_dw1(34), &z);
+            uint64_t bw = subBorrow64(&z, 0, lo, (uint64_t)pow10_128_dw0(34));
+            bw = subBorrow64(&z, bw, hi, (uint64_t)pow10_128_dw1(34));
             if (bw != 0) {
                 return d128_make((int64_t)lo, (xh & ~(int64_t)ADDSUB_TTE_HI49) | (int64_t)hi);
             }
@@ -156,11 +156,11 @@ PRIM_ALWAYS_INLINE D128 addSub_rest_tte(D128 x, D128 y, bool isSub) {
             // operand's, below 10^34, so it is exact: no digit count and no 10^34
             // check. An exact zero is +0.
             uint64_t lo, hi, nlo, nhi;
-            uint64_t b = subBorrow64(0, (uint64_t)d128_coeffLo64(x), (uint64_t)d128_coeffLo64(y), &lo);
-            uint64_t bw = subBorrow64(b, (uint64_t)xh & ADDSUB_TTE_HI49, (uint64_t)yh & ADDSUB_TTE_HI49, &hi);
+            uint64_t b = subBorrow64(&lo, 0, (uint64_t)d128_coeffLo64(x), (uint64_t)d128_coeffLo64(y));
+            uint64_t bw = subBorrow64(&hi, b, (uint64_t)xh & ADDSUB_TTE_HI49, (uint64_t)yh & ADDSUB_TTE_HI49);
             uint64_t m = 0 - bw; // all ones when y's magnitude was the larger
-            uint64_t nb = subBorrow64(0, 0, lo, &nlo);
-            subBorrow64(nb, 0, hi, &nhi);
+            uint64_t nb = subBorrow64(&nlo, 0, 0, lo);
+            subBorrow64(&nhi, nb, 0, hi);
             lo = (lo & ~m) | (nlo & m);
             hi = (hi & ~m) | (nhi & m);
             int64_t sign = (xh ^ (int64_t)(bw << D128_HI64_SIGN_SHIFT)) & ADDSUB_TTE_SIGN;
@@ -186,20 +186,20 @@ PRIM_ALWAYS_INLINE D128 addSub_rest_tte(D128 x, D128 y, bool isSub) {
         if (gap <= 34 - da) {
             uint64_t t0 = (uint64_t)pow10_128_dw0(gap), t1 = (uint64_t)pow10_128_dw1(gap);
             uint64_t hi;
-            uint64_t lo = umulFull_64_64x64(al, t0, &hi);
+            uint64_t lo = umulFull_64_64x64(&hi, al, t0);
             hi += al * t1 + a1 * t0;
             int64_t sign = ah & ADDSUB_TTE_SIGN;
             if (((ah ^ bh) & ADDSUB_TTE_SIGN) == 0) {
-                uint64_t c = addCarry64(0, lo, bl, &lo);
-                addCarry64(c, hi, b1, &hi);
+                uint64_t c = addCarry64(&lo, 0, lo, bl);
+                addCarry64(&hi, c, hi, b1);
             } else {
-                uint64_t b = subBorrow64(0, lo, bl, &lo);
-                b = subBorrow64(b, hi, b1, &hi);
+                uint64_t b = subBorrow64(&lo, 0, lo, bl);
+                b = subBorrow64(&hi, b, hi, b1);
                 // A borrow means b's magnitude was the larger: the negation and b's
                 // sign, by selects (the borrow goes either way on aligned data).
                 uint64_t nl, nh;
-                uint64_t nb = subBorrow64(0, 0, lo, &nl);
-                subBorrow64(nb, 0, hi, &nh);
+                uint64_t nb = subBorrow64(&nl, 0, 0, lo);
+                subBorrow64(&nh, nb, 0, hi);
                 lo = (b != 0) ? nl : lo;
                 hi = (b != 0) ? nh : hi;
                 sign = sign ^ (int64_t)(b << D128_HI64_SIGN_SHIFT);
@@ -207,8 +207,8 @@ PRIM_ALWAYS_INLINE D128 addSub_rest_tte(D128 x, D128 y, bool isSub) {
                     sign = 0; // an exact cancellation: +0
                 }
             }
-            uint64_t bw = subBorrow64(0, lo, (uint64_t)pow10_128_dw0(34), &z);
-            bw = subBorrow64(bw, hi, (uint64_t)pow10_128_dw1(34), &z);
+            uint64_t bw = subBorrow64(&z, 0, lo, (uint64_t)pow10_128_dw0(34));
+            bw = subBorrow64(&z, bw, hi, (uint64_t)pow10_128_dw1(34));
             if (bw != 0) {
                 return d128_make((int64_t)lo, (bh & ADDSUB_TTE_EXP_MASK) | sign | (int64_t)hi);
             }
@@ -224,7 +224,7 @@ PRIM_ALWAYS_INLINE D128 addSub_rest_tte(D128 x, D128 y, bool isSub) {
             int exp = (int)d128_hi64QExp(bh) + d;
             uint64_t t0 = (uint64_t)pow10_128_dw0(m), t1 = (uint64_t)pow10_128_dw1(m);
             uint64_t sh;
-            uint64_t sl = umulFull_64_64x64(al, t0, &sh);
+            uint64_t sl = umulFull_64_64x64(&sh, al, t0);
             sh += al * t1 + a1 * t0;
             uint64_t q0 = 0, q1 = 0, rb0 = 1, rb1 = 0, h0 = 0, h1 = 0, c;
             if (d <= 34) {
@@ -232,33 +232,33 @@ PRIM_ALWAYS_INLINE D128 addSub_rest_tte(D128 x, D128 y, bool isSub) {
                 h0 = (d0 >> 1) | (d1 << 63);
                 h1 = d1 >> 1;
                 uint64_t tl, th;
-                c = addCarry64(0, bl, h0, &tl);
-                addCarry64(c, b1, h1, &th);
+                c = addCarry64(&tl, 0, bl, h0);
+                addCarry64(&th, c, b1, h1);
                 // (th:tl) / 10^d by the reciprocal (FinalizeTte.h).
-                divRemPow10_recip128(tl, th, d, &q0, &q1, &rb0, &rb1);
+                divRemPow10_recip128(&q0, &q1, &rb0, &rb1, tl, th, d);
             }
             bool tie = ((rb0 | rb1) == 0);
             int64_t sign = ah & ADDSUB_TTE_SIGN; // p is the larger magnitude
             if (((ah ^ bh) & ADDSUB_TTE_SIGN) == 0) {
-                c = addCarry64(0, sl, q0, &sl);
+                c = addCarry64(&sl, 0, sl, q0);
                 sh += q1 + c;
-                uint64_t bw = subBorrow64(0, sl, (uint64_t)pow10_128_dw0(34), &z);
-                bw = subBorrow64(bw, sh, (uint64_t)pow10_128_dw1(34), &z);
+                uint64_t bw = subBorrow64(&z, 0, sl, (uint64_t)pow10_128_dw0(34));
+                bw = subBorrow64(&z, bw, sh, (uint64_t)pow10_128_dw1(34));
                 if (bw == 0) {
                     // 35 digits: round once more, at exp + 1, from the truncated
                     // sum (less the unit q's rounding added) and whether anything
                     // below it is nonzero.
-                    uint64_t lt = subBorrow64(0, rb0, h0, &z);
-                    lt = subBorrow64(lt, rb1, h1, &z);
+                    uint64_t lt = subBorrow64(&z, 0, rb0, h0);
+                    lt = subBorrow64(&z, lt, rb1, h1);
                     if ((d <= 34) && (lt != 0)) {
-                        c = subBorrow64(0, sl, 1, &sl);
+                        c = subBorrow64(&sl, 0, sl, 1);
                         sh -= c;
                     }
                     bool sticky = (d > 34) || (rb0 != h0) || (rb1 != h1);
                     uint64_t u, u1;
-                    divRemPow10_recip128(sl, sh, 1, &sl, &sh, &u, &u1);
+                    divRemPow10_recip128(&sl, &sh, &u, &u1, sl, sh, 1);
                     if ((u > 5) || ((u == 5) && (sticky || ((sl & 1) != 0)))) {
-                        c = addCarry64(0, sl, 1, &sl);
+                        c = addCarry64(&sl, 0, sl, 1);
                         sh += c;
                     }
                     exp = exp + 1;
@@ -266,15 +266,15 @@ PRIM_ALWAYS_INLINE D128 addSub_rest_tte(D128 x, D128 y, bool isSub) {
                     sl &= ~(uint64_t)1; // a tie: the even neighbour
                 }
             } else {
-                c = subBorrow64(0, sl, q0, &sl);
+                c = subBorrow64(&sl, 0, sl, q0);
                 sh -= q1 + c;
                 if (tie) {
                     // p - b / 10^d lies halfway between s and s + 1: the even one.
-                    c = addCarry64(0, sl, sl & 1, &sl);
+                    c = addCarry64(&sl, 0, sl, sl & 1);
                     sh += c;
                 }
-                uint64_t bw = subBorrow64(0, (uint64_t)pow10_128_dw0(33), sl, &z);
-                bw = subBorrow64(bw, (uint64_t)pow10_128_dw1(33), sh, &z);
+                uint64_t bw = subBorrow64(&z, 0, (uint64_t)pow10_128_dw0(33), sl);
+                bw = subBorrow64(&z, bw, (uint64_t)pow10_128_dw1(33), sh);
                 if (bw == 0) {
                     // At most 10^33: a digit was lost to the scale. For d up to 4
                     // the exact difference at bExp still fits two words; it is
@@ -283,18 +283,18 @@ PRIM_ALWAYS_INLINE D128 addSub_rest_tte(D128 x, D128 y, bool isSub) {
                         goto slow;
                     }
                     uint64_t g0 = (uint64_t)pow10_128_dw0(gap), g1 = (uint64_t)pow10_128_dw1(gap);
-                    sl = umulFull_64_64x64(al, g0, &sh);
+                    sl = umulFull_64_64x64(&sh, al, g0);
                     sh += al * g1 + a1 * g0;
-                    c = subBorrow64(0, sl, bl, &sl);
-                    subBorrow64(c, sh, b1, &sh);
+                    c = subBorrow64(&sl, 0, sl, bl);
+                    subBorrow64(&sh, c, sh, b1);
                     exp = (int)d128_hi64QExp(bh);
                     int j = digitLen_u128(sl, sh) - 34;
                     if (j > 0) {
                         uint64_t j0 = (uint64_t)pow10_128_dw0(j), j1 = (uint64_t)pow10_128_dw1(j);
-                        c = addCarry64(0, sl, (j0 >> 1) | (j1 << 63), &sl);
+                        c = addCarry64(&sl, 0, sl, (j0 >> 1) | (j1 << 63));
                         sh += (j1 >> 1) + c;
                         uint64_t r0, r1;
-                        divRemPow10_recip128(sl, sh, j, &sl, &sh, &r0, &r1);
+                        divRemPow10_recip128(&sl, &sh, &r0, &r1, sl, sh, j);
                         if ((r0 | r1) == 0) {
                             sl &= ~(uint64_t)1; // a tie: the even neighbour
                         }
@@ -302,8 +302,8 @@ PRIM_ALWAYS_INLINE D128 addSub_rest_tte(D128 x, D128 y, bool isSub) {
                     }
                 }
             }
-            uint64_t bw = subBorrow64(0, sl, (uint64_t)pow10_128_dw0(34), &z);
-            bw = subBorrow64(bw, sh, (uint64_t)pow10_128_dw1(34), &z);
+            uint64_t bw = subBorrow64(&z, 0, sl, (uint64_t)pow10_128_dw0(34));
+            bw = subBorrow64(&z, bw, sh, (uint64_t)pow10_128_dw1(34));
             if ((bw != 0) && (exp <= 6111)) {
                 return d128_make((int64_t)sl, d128_hi64OfQExp(exp) | sign | (int64_t)sh);
             }

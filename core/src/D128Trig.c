@@ -46,8 +46,8 @@ static D128 trig(TrigFunction fn, D128 x, Round rounding, Context *ctxnull) {
         return fixedNudge(neg, c, q, fn == TRIG_FUNCTION_TAN, rounding, ctxnull);
     }
     D128 r;
-    if ((q + n <= 38) && fixedPointTrig(fn, neg, c, q, rounding, ctxnull, &r)) { return r; }
-    if ((q + n <= -3) && fixedPointTrigNearZero(fn, neg, c, q, rounding, ctxnull, &r)) { return r; }
+    if ((q + n <= 38) && fixedPointTrig(&r, fn, neg, c, q, rounding, ctxnull)) { return r; }
+    if ((q + n <= -3) && fixedPointTrigNearZero(&r, fn, neg, c, q, rounding, ctxnull)) { return r; }
     return base2FloatTrig(fn, neg, c, q, rounding, ctxnull);
 }
 

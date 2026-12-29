@@ -22,14 +22,14 @@
 // guess being the power of ten of the first digit, tried and corrected up to three times,
 // and whether the fraction after z is above a half. False when the fraction is within
 // 2^-window of 0 or of a half, so that the error might change the rounding.
-bool fixedDecimal(const uint64_t *m, int n, int sh, int *guess, int window, u128 *zOut, bool *aboveHalf) {
+bool fixedDecimal(u128 *zOut, bool *aboveHalf, const uint64_t *m, int n, int sh, int *guess, int window) {
     int d = *guess;
     uint64_t p[14] = {0}, o[7]; // o: 256 fraction bits, then 192 integer bits
     u128 z;
     for (int tries = 0;; tries++) {
         if ((tries == 4) || (d > 33) || (d < -42)) { return false; }
         uint64_t t[4];
-        pow10_4(33 - d, &t[0], &t[1], &t[2], &t[3]);
+        pow10_4(&t[0], &t[1], &t[2], &t[3], 33 - d);
         mul_u64Array(p + 1, m, n, t, 4); // and 64 more fraction bits, so that sh + 64 >= 256
         shr_u64Array(o, 7, p, n + 5, sh - 192);
         z = pack_128_64x64(o[5], o[4]);
@@ -82,11 +82,11 @@ D128 fixedNudge(bool neg, u128 c, int q, bool above, Round rounding, Context *ct
 }
 
 // fixedDecimal, then rounded.
-static bool fixedRound(const uint64_t *m, int n, int sh, int guess, bool neg, int window, Round rounding,
-                       Context *ctxnull, D128 *out) {
+static bool fixedRound(D128 *out, const uint64_t *m, int n, int sh, int guess, bool neg, int window,
+                       Round rounding, Context *ctxnull) {
     u128 z;
     bool aboveHalf;
-    if (!fixedDecimal(m, n, sh, &guess, window, &z, &aboveHalf)) { return false; }
+    if (!fixedDecimal(&z, &aboveHalf, m, n, sh, &guess, window)) { return false; }
     *out = roundFixed(neg, z, aboveHalf, guess - 33, rounding, ctxnull);
     return true;
 }
@@ -112,7 +112,7 @@ static FixedOperand fixedOperand(D128 x) {
 // MARK: - exp and exp10
 
 // Whether c * 10^q, at least 1 and below 10^4, is a whole number, and the number when it is.
-static bool wholeNumber(u128 c, int q, uint64_t *w) {
+static bool wholeNumber(uint64_t *w, u128 c, int q) {
     if (q >= 0) {
         *w = u128_lo(c) * p10lo(q);
         return true;
@@ -121,7 +121,7 @@ static bool wholeNumber(u128 c, int q, uint64_t *w) {
     for (int k = -q; k > 0;) { // c / 10^-q, 19 digits at a time, while nothing is left over
         int step = (k < 19) ? k : 19;
         uint64_t r;
-        u128 q = divPow10_q128r64_128(c, step, &r);
+        u128 q = divPow10_q128r64_128(&r, c, step);
         if (r != 0) { return false; }
         c = q;
         k -= step;
@@ -130,7 +130,7 @@ static bool wholeNumber(u128 c, int q, uint64_t *w) {
     return true;
 }
 
-bool fixedPointExp(D128 x, Round rounding, Context *ctxnull, D128 *out) {
+bool fixedPointExp(D128 *out, D128 x, Round rounding, Context *ctxnull) {
     FixedOperand a = fixedOperand(x);
     if ((a.sci > 4) || (a.sci < -35)) { return false; }
     uint64_t o[5];
@@ -139,18 +139,18 @@ bool fixedPointExp(D128 x, Round rounding, Context *ctxnull, D128 *out) {
     u128 z;
     bool aboveHalf;
     int e10;
-    if (!expFixed(o, a.neg, 0, false, 74, &z, &aboveHalf, &e10)) { return false; }
+    if (!expFixed(&z, &aboveHalf, &e10, o, a.neg, 0, false, 74)) { return false; }
     *out = roundFixed(false, z, aboveHalf, e10, rounding, ctxnull);
     return true;
 }
 
-bool fixedPointExp10(D128 x, Round rounding, Context *ctxnull, D128 *out) {
+bool fixedPointExp10(D128 *out, D128 x, Round rounding, Context *ctxnull) {
     FixedOperand a = fixedOperand(x);
     if ((a.sci > 3) || (a.sci < -35)) { return false; }
     // A whole x is the only exact one, and there is no half way.
     if (a.sci >= 0) {
         uint64_t w;
-        if (wholeNumber(a.c, a.q, &w)) {
+        if (wholeNumber(&w, a.c, a.q)) {
             int n = a.neg ? -(int)w : (int)w;
             if ((n < -6176) || (n > 6144)) { return false; }
             // The preferred exponent is 0 (IEEE 754-2019 9.2.2); this is as near as 34 digits allow.
@@ -181,7 +181,7 @@ bool fixedPointExp10(D128 x, Round rounding, Context *ctxnull, D128 *out) {
     u128 z;
     bool aboveHalf;
     int e10;
-    if (!expFixed(p + 4, false, n, false, 74, &z, &aboveHalf, &e10)) { return false; }
+    if (!expFixed(&z, &aboveHalf, &e10, p + 4, false, n, false, 74)) { return false; }
     *out = roundFixed(false, z, aboveHalf, e10, rounding, ctxnull);
     return true;
 }
@@ -193,7 +193,7 @@ static void timesLn2(uint64_t o[5]) {
     for (int i = 0; i < 5; i++) { o[i] = p[i + 4]; }
 }
 
-bool fixedPointExp2(D128 x, Round rounding, Context *ctxnull, D128 *out) {
+bool fixedPointExp2(D128 *out, D128 x, Round rounding, Context *ctxnull) {
     FixedOperand a = fixedOperand(x);
     if ((a.sci > 4) || (a.sci < -35)) { return false; }
     // |x| ln 2. It is low by less than 2^-240.
@@ -204,7 +204,7 @@ bool fixedPointExp2(D128 x, Round rounding, Context *ctxnull, D128 *out) {
     u128 z;
     bool aboveHalf;
     int e10;
-    if (!expFixed(o, a.neg, 0, false, 74, &z, &aboveHalf, &e10)) { return false; }
+    if (!expFixed(&z, &aboveHalf, &e10, o, a.neg, 0, false, 74)) { return false; }
     *out = roundFixed(false, z, aboveHalf, e10, rounding, ctxnull);
     return true;
 }
@@ -225,8 +225,8 @@ static void timesLn10(uint64_t o[5]) {
 
 // e^u - 1 for |u| = p / 2^sh below 2^-16 (p has n words, at most 12): the series, with 192
 // bits kept after the leading zeros. The error is below 2^-187 of the result.
-static bool expMinusOneNear0(bool neg, const uint64_t *p, int n, int sh, int guess, Round rounding, Context *ctxnull,
-                             D128 *out) {
+static bool expMinusOneNear0(D128 *out, bool neg, const uint64_t *p, int n, int sh, int guess, Round rounding,
+                             Context *ctxnull) {
     int top = n - 1;
     while (p[top] == 0) { top--; }
     int cut = 64 * top + bitLen_u64(p[top]) - 192;
@@ -238,16 +238,16 @@ static bool expMinusOneNear0(bool neg, const uint64_t *p, int n, int sh, int gue
     uint64_t carry = 0;
     for (int k = 12; k >= 2; k--) {
         Fixed192 t = mul_fixed192(h, f);
-        h = neg ? sub_fixed192(load_fixed192(FIXED_FACT[k]), t) : add_fixed192(load_fixed192(FIXED_FACT[k]), t, &carry);
+        h = neg ? sub_fixed192(load_fixed192(FIXED_FACT[k]), t) : add_fixed192(&carry, load_fixed192(FIXED_FACT[k]), t);
     }
     Fixed192 t = mul_fixed192(z, mul_fixed192(f, h));
     carry = 0;
-    Fixed192 y = neg ? sub_fixed192(z, t) : add_fixed192(z, t, &carry);
+    Fixed192 y = neg ? sub_fixed192(z, t) : add_fixed192(&carry, z, t);
     uint64_t m[4] = {y.w[0], y.w[1], y.w[2], carry};
-    return fixedRound(m, 4, 192 + g, guess, neg, 70, rounding, ctxnull, out);
+    return fixedRound(out, m, 4, 192 + g, guess, neg, 70, rounding, ctxnull);
 }
 
-bool fixedPointExpMinusOne(D128 x, int base, Round rounding, Context *ctxnull, D128 *out) {
+bool fixedPointExpMinusOne(D128 *out, D128 x, int base, Round rounding, Context *ctxnull) {
     FixedOperand a = fixedOperand(x);
     if ((a.sci > ((base == FIXED_POINT_BASE_10) ? 3 : 4)) || (a.sci < -35)) { return false; }
     uint64_t o[5];
@@ -260,14 +260,14 @@ bool fixedPointExpMinusOne(D128 x, int base, Round rounding, Context *ctxnull, D
         // ln 2 and FIXED_LN10 ln 10 - 2.
         uint64_t p[12];
         int sh = ofDecimal_u64Array(p, a.c, a.q);
-        if (base == FIXED_POINT_BASE_E) { return expMinusOneNear0(a.neg, p, 7, sh, a.sci, rounding, ctxnull, out); }
+        if (base == FIXED_POINT_BASE_E) { return expMinusOneNear0(out, a.neg, p, 7, sh, a.sci, rounding, ctxnull); }
         uint64_t ln[5] = {FIXED_LN2[0], FIXED_LN2[1], FIXED_LN2[2], FIXED_LN2[3], 0}, w[12];
         if (base == FIXED_POINT_BASE_10) {
             for (int i = 0; i < 4; i++) { ln[i] = FIXED_LN10[i]; }
             ln[4] = 2;
         }
         mul_u64Array(w, p, 7, ln, 5);
-        return expMinusOneNear0(a.neg, w, 12, sh + 256, a.sci, rounding, ctxnull, out);
+        return expMinusOneNear0(out, a.neg, w, 12, sh + 256, a.sci, rounding, ctxnull);
     }
     u128 z;
     bool aboveHalf;
@@ -277,13 +277,13 @@ bool fixedPointExpMinusOne(D128 x, int base, Round rounding, Context *ctxnull, D
             *out = roundFixed(true, u128_sub(powerOfTen128(34), pack_128_64x64(0, 1)), true, -34, rounding, ctxnull);
             return true;
         }
-        if ((o[4] > 14200) || !expFixed(o, false, 0, true, 74, &z, &aboveHalf, &e10)) { return false; }
+        if ((o[4] > 14200) || !expFixed(&z, &aboveHalf, &e10, o, false, 0, true, 74)) { return false; }
         *out = roundFixed(false, z, aboveHalf, e10, rounding, ctxnull);
         return true;
     }
     Fixed192 y;
     int k;
-    if (!expCore(o, a.neg, &y, &k)) { return false; }
+    if (!expCore(&y, &k, o, a.neg)) { return false; }
     // |e^u - 1|, 192 fraction bits. The error is below 2^-185 (e^u), and |u| is at least 2^-16,
     // so that is below 2^-55 of a unit in the last place.
     uint64_t m[6] = {0};
@@ -302,10 +302,10 @@ bool fixedPointExpMinusOne(D128 x, int base, Round rounding, Context *ctxnull, D
         mul_u64Array(scaled, y.w, 3, &unit, 1);
         mul_u64Array(w, scaled, 4, FIXED_P10[j], 4);
         shr_u64Array(m, 3, w, 8, 188 + FIXED_P10_SHIFT[j] - 192);
-        for (int i = 0; i < 3; i++) { b = subBorrow64(b, 0, m[i], &m[i]); }
+        for (int i = 0; i < 3; i++) { b = subBorrow64(&m[i], b, 0, m[i]); }
         guess = (a.sci < 0) ? a.sci : -1;
     }
-    return fixedRound(m, 6, 192, guess, a.neg, 55, rounding, ctxnull, out);
+    return fixedRound(out, m, 6, 192, guess, a.neg, 55, rounding, ctxnull);
 }
 
 // MARK: - Logarithms
@@ -351,7 +351,7 @@ static int firstDigit(const uint64_t s[4]) {
 
 // The log of 1 + d * 10^q or, when neg, of 1 - d * 10^q, both below 2^-16: the series, with
 // 192 bits kept after the leading zeros. The error is below 2^-187 of the result.
-static bool logNear1(int base, u128 d, int q, bool neg, Round rounding, Context *ctxnull, D128 *out) {
+static bool logNear1(D128 *out, int base, u128 d, int q, bool neg, Round rounding, Context *ctxnull) {
     uint64_t m[4];
     int shift = lnNear1(d, q, neg, m);
     int guess = q + digitLen_u128(u128_lo(d), u128_hi(d)) - 1;
@@ -361,27 +361,27 @@ static bool logNear1(int base, u128 d, int q, bool neg, Round rounding, Context 
     } else if (base == FIXED_POINT_BASE_10) {
         divideByLn10(m);
     }
-    return fixedRound(m, 4, shift, guess, neg, 70, rounding, ctxnull, out);
+    return fixedRound(out, m, 4, shift, guess, neg, 70, rounding, ctxnull);
 }
 
 // s, the log of x, rounded. Below 6 last bits of error, and 10 in base 2. |ln x| >= 2^-17
 // here, so that is below 2^-62 of a unit in the last place. In base 10 both are smaller by
 // ln 10, but for the last bit lost by the division.
-static bool roundLog(uint64_t s[4], int base, Round rounding, Context *ctxnull, D128 *out) {
+static bool roundLog(D128 *out, uint64_t s[4], int base, Round rounding, Context *ctxnull) {
     bool neg = (int64_t)s[3] < 0;
     if (neg) { neg_u64Array(s, 4); }
     divideByLnBase(s, base);
-    return fixedRound(s, 4, 192, firstDigit(s), neg, 58, rounding, ctxnull, out);
+    return fixedRound(out, s, 4, 192, firstDigit(s), neg, 58, rounding, ctxnull);
 }
 
-bool fixedPointLog(D128 x, int base, Round rounding, Context *ctxnull, D128 *out) {
+bool fixedPointLog(D128 *out, D128 x, int base, Round rounding, Context *ctxnull) {
     FixedOperand a = fixedOperand(x);
     if ((a.q <= 0) && (a.q >= -34)) {
         u128 one = powerOfTen128(-a.q);
         bool below = u128_lt(a.c, one);
         u128 d = below ? u128_sub(one, a.c) : u128_sub(a.c, one);
         if (u128_is0(d)) { return false; } // x = 1
-        if (u128_lt(d, u128_shr(one, 16))) { return logNear1(base, d, a.q, below, rounding, ctxnull, out); }
+        if (u128_lt(d, u128_shr(one, 16))) { return logNear1(out, base, d, a.q, below, rounding, ctxnull); }
     }
     // x = 10^q 2^e (1 + v)
     int e = ((u128_hi(a.c) != 0) ? 64 + bitLen_u64(u128_hi(a.c)) : bitLen_u64(u128_lo(a.c))) - 1;
@@ -390,10 +390,10 @@ bool fixedPointLog(D128 x, int base, Round rounding, Context *ctxnull, D128 *out
     addMultiple(s, FIXED_LN10, 2, a.q);
     addMultiple(s, FIXED_LN2, 0, e);
     lnCore(v, s);
-    return roundLog(s, base, rounding, ctxnull, out);
+    return roundLog(out, s, base, rounding, ctxnull);
 }
 
-bool fixedPointLogOnePlus(D128 x, int base, Round rounding, Context *ctxnull, D128 *out) {
+bool fixedPointLogOnePlus(D128 *out, D128 x, int base, Round rounding, Context *ctxnull) {
     FixedOperand a = fixedOperand(x);
     if (a.sci < -35) { // ln(1 + x) is x - x^2 / 2: x nudged; in base 2 or 10 it is not
         if (base != FIXED_POINT_BASE_E) { return false; }
@@ -403,11 +403,11 @@ bool fixedPointLogOnePlus(D128 x, int base, Round rounding, Context *ctxnull, D1
     int q = a.q;
     uint64_t w[7] = {u128_lo(a.c), u128_hi(a.c), 0, 0, 0, 0, 0}; // 1 + x = w * 10^q, exactly
     if (q < -38) { // so |x| is below 10^-5
-        return logNear1(base, a.c, q, a.neg, rounding, ctxnull, out);
+        return logNear1(out, base, a.c, q, a.neg, rounding, ctxnull);
     }
     if (q < 0) {
         u128 one = powerOfTen128(-q);
-        if (u128_lt(a.c, u128_shr(one, 16))) { return logNear1(base, a.c, q, a.neg, rounding, ctxnull, out); }
+        if (u128_lt(a.c, u128_shr(one, 16))) { return logNear1(out, base, a.c, q, a.neg, rounding, ctxnull); }
         if (a.neg && !u128_lt(a.c, one)) { return false; } // x <= -1: the caller's
         one = a.neg ? u128_sub(one, a.c) : u128_add(one, a.c);
         w[0] = u128_lo(one);
@@ -416,9 +416,9 @@ bool fixedPointLogOnePlus(D128 x, int base, Round rounding, Context *ctxnull, D1
         return false; // x <= -1: the caller's
     } else if (a.sci < 57) { // and beyond that, 1 is too small to matter
         uint64_t t[4], b = 1, cw[2] = {u128_lo(a.c), u128_hi(a.c)};
-        pow10_4(q, &t[0], &t[1], &t[2], &t[3]);
+        pow10_4(&t[0], &t[1], &t[2], &t[3], q);
         mul_u64Array(w, cw, 2, t, 4);
-        for (int i = 0; i < 3; i++) { b = addCarry64(b, w[i], 0, &w[i]); }
+        for (int i = 0; i < 3; i++) { b = addCarry64(&w[i], b, w[i], 0); }
         q = 0;
     }
     // w = 2^e (1 + v), w below 2^192
@@ -430,5 +430,5 @@ bool fixedPointLogOnePlus(D128 x, int base, Round rounding, Context *ctxnull, D1
     addMultiple(s, FIXED_LN10, 2, q);
     addMultiple(s, FIXED_LN2, 0, e);
     lnCore(v, s);
-    return roundLog(s, base, rounding, ctxnull, out); // the error is as for the log of x
+    return roundLog(out, s, base, rounding, ctxnull); // the error is as for the log of x
 }

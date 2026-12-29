@@ -87,17 +87,17 @@ static D128 expDispatch(D128 x, int base, Round rounding, Context *ctxnull) {
                 return d128_pown_rnd_ctxnull(d128_fromInt64(2), (int)d128_toInt64TowardZero_ctxnull(x, NULL),
                                              rounding, ctxnull);
             }
-            if (fixedPointExp2(x, rounding, ctxnull, &fixed)) { return fixed; }
+            if (fixedPointExp2(&fixed, x, rounding, ctxnull)) { return fixed; }
             d = unpackedFromD128(x);
             r = multiPrecisionExp2_128(d);
             break;
         case FIXED_POINT_BASE_10:
-            if (fixedPointExp10(x, rounding, ctxnull, &fixed)) { return fixed; }
+            if (fixedPointExp10(&fixed, x, rounding, ctxnull)) { return fixed; }
             d = unpackedFromD128(x);
             r = multiPrecisionExp10_128(d);
             break;
         default:
-            if (fixedPointExp(x, rounding, ctxnull, &fixed)) { return fixed; }
+            if (fixedPointExp(&fixed, x, rounding, ctxnull)) { return fixed; }
             d = unpackedFromD128(x);
             r = multiPrecisionExp128(d);
             break;

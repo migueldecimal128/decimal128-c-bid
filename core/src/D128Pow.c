@@ -149,7 +149,7 @@ static D128 powFnzFnz(D128 x, D128 y, Round rounding, Context *ctxnull) {
     // its error of a rounding boundary; the ends of the range) takes the multiple-
     // precision path.
     D128 r;
-    if (d128_powFixedPoint(x, y, rounding, ctxnull, &r)) { return r; }
+    if (d128_powFixedPoint(&r, x, y, rounding, ctxnull)) { return r; }
     return roundUnroundedResult_ctxnull(multiPrecisionPow128(unpackedFromD128(x), unpackedFromD128(y)), rounding,
                                         ctxnull);
 }

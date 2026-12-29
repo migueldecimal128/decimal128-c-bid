@@ -42,7 +42,7 @@ D128 d128_mortgagePayment_tte(D128 principal, D128 periodicRate, int numPayments
     return d128_divide_tte(num, denom);
 }
 
-void d128_amortizationSchedule_tte(D128 principal, D128 periodicRate, int numPayments, AmortizationRow *out) {
+void d128_amortizationSchedule_tte(AmortizationRow *out, D128 principal, D128 periodicRate, int numPayments) {
     demand("amortizationSchedule: numPayments exceeds 100000", numPayments <= 100000);
     D128 payment = d128_mortgagePayment_tte(principal, periodicRate, numPayments);
     D128 balance = principal;

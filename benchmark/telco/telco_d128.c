@@ -74,11 +74,11 @@ int main(int argc, char *argv[]) {
     Context ctx_toward_zero = context_make(ROUND_TOWARD_ZERO, &flags);
 
     // Initialize constants
-    d128_parse("0.0013", &baserate);
-    d128_parse("0.00894", &distrate);
-    d128_parse("0.0675", &basetax);
-    d128_parse("0.0341", &disttax);
-    d128_parse("0.01", &quantum_hundredth);
+    d128_parse(&baserate, "0.0013");
+    d128_parse(&distrate, "0.00894");
+    d128_parse(&basetax, "0.0675");
+    d128_parse(&disttax, "0.0341");
+    d128_parse(&quantum_hundredth, "0.01");
 
     char filein[MAXFILE + 1] = TELCO_RESOURCES_DIR "/telco/expon180.1e6b";
     const char *tmpdir = getenv("TMPDIR");

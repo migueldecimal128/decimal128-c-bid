@@ -55,9 +55,9 @@ static int multiplyU64Strings(uint64_t *product, const uint64_t *a, int aCount, 
         uint64_t carry = 0;
         for (int j = 0; j < bCount; j++) {
             uint64_t low, carryLo, carrySum;
-            uint64_t high = mul64(a[i], b[j], &low);
-            low = add64(low, product[i + j], 0, &carryLo);
-            low = add64(low, carry, 0, &carrySum);
+            uint64_t high = mul64(&low, a[i], b[j]);
+            low = add64(&carryLo, low, product[i + j], 0);
+            low = add64(&carrySum, low, carry, 0);
             product[i + j] = low;
             carry = high + carryLo + carrySum;
         }
@@ -72,8 +72,8 @@ static int multiplyU64StringBySmall(uint64_t *words, int count, uint64_t factor)
     uint64_t carry = 0;
     for (int i = 0; i < count; i++) {
         uint64_t low, carryLo;
-        uint64_t high = mul64(words[i], factor, &low);
-        words[i] = add64(low, carry, 0, &carryLo);
+        uint64_t high = mul64(&low, words[i], factor);
+        words[i] = add64(&carryLo, low, carry, 0);
         carry = high + carryLo;
     }
     words[count] = carry;
@@ -124,7 +124,7 @@ static int decimalDigitsAtMost(int bitLength) { return (int)(((int64_t)(bitLengt
 // the result is the one Go gives. It returns false, and leaves the work to the
 // multiple-precision path, when the power would not fit in EXACT_POWER_MAX_BITS
 // or when the result is exact (whose exponent then follows the preferred one).
-static bool pownByExactPower(D128 x, int n, Round rounding, Context *ctxnull, D128 *result) {
+static bool pownByExactPower(D128 *result, D128 x, int n, Round rounding, Context *ctxnull) {
     U128 c128 = d128_u128(x);
     uint64_t coefficient[2] = {(uint64_t)c128.dw0, (uint64_t)c128.dw1};
     int exponent = d128_qExp(x);
@@ -132,7 +132,7 @@ static bool pownByExactPower(D128 x, int n, Round rounding, Context *ctxnull, D1
     // the kept digits is never exact.
     for (;;) {
         uint64_t remainder, high, low;
-        udiv128by64_pow10(coefficient[1], coefficient[0], 1, &high, &low, &remainder);
+        udiv128by64_pow10(&high, &low, &remainder, coefficient[1], coefficient[0], 1);
         if (remainder != 0) {
             break;
         }
@@ -222,7 +222,7 @@ D128 d128_pown_rnd_ctxnull(D128 x, int n, Round rounding, Context *ctxnull) {
             return d128_fromInt64(1);
         default: {
             D128 result;
-            if (pownByExactPower(x, n, rounding, ctxnull, &result)) {
+            if (pownByExactPower(&result, x, n, rounding, ctxnull)) {
                 return result;
             }
             break;

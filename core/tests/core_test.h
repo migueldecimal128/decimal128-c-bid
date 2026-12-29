@@ -34,7 +34,7 @@ static int failures = 0;
 // Parse a decimal literal the test knows is valid.
 static inline D128 dec(const char *s) {
     D128 d;
-    bool ok = d128_parse(s, &d);
+    bool ok = d128_parse(&d, s);
     CHECK(ok, "bad literal '%s'", s);
     return d;
 }

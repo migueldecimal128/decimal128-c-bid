@@ -116,7 +116,7 @@ static double bench_fma(D128 lhs, D128 rhs, D128 self) {
 
 static D128 parse(const char *s) {
     D128 out;
-    if (!d128_parse(s, &out)) fprintf(stderr, "parse failed: %s\n", s);
+    if (!d128_parse(&out, s)) fprintf(stderr, "parse failed: %s\n", s);
     return out;
 }
 

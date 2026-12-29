@@ -96,7 +96,7 @@ static D128 logDispatch(D128 x, int base, Round rounding, Context *ctxnull) {
 // path finds.
 static D128 logImplFNZ(D128 x, int base, Round rounding, Context *ctxnull) {
     D128 r;
-    if (fixedPointLog(x, base, rounding, ctxnull, &r)) { return r; }
+    if (fixedPointLog(&r, x, base, rounding, ctxnull)) { return r; }
     UnpackedDecimal d = unpackedFromD128(x);
     UnroundedResult u = (base == FIXED_POINT_BASE_2) ? multiPrecisionLog2_128(d)
                                                      : multiPrecisionLog128(d, base == FIXED_POINT_BASE_10);

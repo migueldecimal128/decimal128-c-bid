@@ -26,7 +26,7 @@ static D128 kernel(TrigPiFunction fn, bool neg, u128 n, int k, int a, Round roun
         return fixedNudge(neg, pack_128_64x64(0, 1), 0, false, rounding, ctxnull);
     }
     D128 r;
-    if (fixedPointTrigPi(fn, neg, n, k, a, rounding, ctxnull, &r)) { return r; }
+    if (fixedPointTrigPi(&r, fn, neg, n, k, a, rounding, ctxnull)) { return r; }
     return base2FloatTrigPi(fn, neg, n, k, a, rounding, ctxnull);
 }
 
@@ -58,7 +58,7 @@ static D128 trigPi(TrigPiFunction fn, D128 x, Round rounding, Context *ctxnull) 
     }
     // |x| = m + lo / 10^k, m odd or even
     bool odd;
-    u128 d = powerOfTen128(k), lo = fixedFractionOfTen(c, k, &odd);
+    u128 d = powerOfTen128(k), lo = fixedFractionOfTen(&odd, c, k);
     if (u128_is0(lo)) {
         if (fn == TRIG_PI_FUNCTION_COS) { return one(odd, ctxnull); }
         return d128_zero((fn == TRIG_PI_FUNCTION_TAN) ? (xneg != odd) : xneg, 0);

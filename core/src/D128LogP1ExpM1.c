@@ -174,7 +174,7 @@ static D128 expM1NonFinite(D128 x, Context *ctxnull) {
 // ln(1 + x) / ln(base) for a finite non-zero x > -1.
 static D128 logP1FNZ(D128 x, int base, Round rounding, Context *ctxnull) {
     D128 r;
-    if (fixedPointLogOnePlus(x, base, rounding, ctxnull, &r)) { return r; }
+    if (fixedPointLogOnePlus(&r, x, base, rounding, ctxnull)) { return r; }
     return roundUnroundedResult_ctxnull(multiPrecisionLogOnePlus128(unpackedFromD128(x), base), rounding, ctxnull);
 }
 
@@ -182,7 +182,7 @@ static D128 logP1FNZ(D128 x, int base, Round rounding, Context *ctxnull) {
 static D128 expM1FNZ(D128 x, Round rounding, Context *ctxnull) {
     if (!d128_signFlag(x) && (d128_sciExp(x) >= 6)) { return finalizeOverflow_ctxnull(false, rounding, ctxnull); }
     D128 r;
-    if (fixedPointExpMinusOne(x, FIXED_POINT_BASE_E, rounding, ctxnull, &r)) { return r; }
+    if (fixedPointExpMinusOne(&r, x, FIXED_POINT_BASE_E, rounding, ctxnull)) { return r; }
     // x <= -10^6 is -1 and a little: the multiple-precision path says so without the exponential.
     D128 t = (d128_sciExp(x) >= 6) ? d128_fromInt64(-1000000) : x;
     return roundUnroundedResult_ctxnull(multiPrecisionExpMinusOne128(unpackedFromD128(t), LOGP1_BASE_E), rounding, ctxnull);
@@ -194,7 +194,7 @@ static D128 exp10M1FNZ(D128 x, Round rounding, Context *ctxnull) {
         return finalizeOverflow_ctxnull(false, rounding, ctxnull); // x > 6200
     }
     D128 r;
-    if (fixedPointExpMinusOne(x, FIXED_POINT_BASE_10, rounding, ctxnull, &r)) { return r; }
+    if (fixedPointExpMinusOne(&r, x, FIXED_POINT_BASE_10, rounding, ctxnull)) { return r; }
     // x <= -10^6 is -1 and a little, as for x = -10^6.
     D128 t = (d128_sciExp(x) >= 6) ? d128_fromInt64(-1000000) : x;
     return roundUnroundedResult_ctxnull(multiPrecisionExpMinusOne128(unpackedFromD128(t), LOGP1_BASE_10), rounding, ctxnull);
@@ -206,7 +206,7 @@ static D128 exp2M1FNZ(D128 x, Round rounding, Context *ctxnull) {
         return finalizeOverflow_ctxnull(false, rounding, ctxnull); // x > 21000: 2^x > 10^6321
     }
     D128 r;
-    if (fixedPointExpMinusOne(x, FIXED_POINT_BASE_2, rounding, ctxnull, &r)) { return r; }
+    if (fixedPointExpMinusOne(&r, x, FIXED_POINT_BASE_2, rounding, ctxnull)) { return r; }
     // x <= -10^6 is -1 and a little, as for x = -10^6.
     D128 t = (d128_sciExp(x) >= 6) ? d128_fromInt64(-1000000) : x;
     return roundUnroundedResult_ctxnull(multiPrecisionExpMinusOne128(unpackedFromD128(t), LOGP1_BASE_2), rounding, ctxnull);

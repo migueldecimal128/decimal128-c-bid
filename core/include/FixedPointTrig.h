@@ -19,22 +19,22 @@
 #include "Base2FloatKernel.h" // TrigPiFunction
 
 // fn of pi g for the g that base2FloatTrigPi takes: for cos, at least 10^-18.
-bool fixedPointTrigPi(TrigPiFunction fn, bool neg, u128 n, int k, int a, Round rounding, Context *ctxnull, D128 *out);
+bool fixedPointTrigPi(D128 *out, TrigPiFunction fn, bool neg, u128 n, int k, int a, Round rounding, Context *ctxnull);
 
 // sin, cos or tan of x = (-1)^xneg c 10^q, |x| at least 10^-20 and, for q above 0, c 10^q below
 // 2^128: |x| / pi with 512 bits of 1/pi, its integer part split off exactly and its fraction folded
 // as fixedPointTrigPi's caller does, then the same kernels. The bits a fraction loses near a
 // multiple of pi/2 narrow the rounding window, so that a result it cannot decide goes to the base-2
 // float kernel (base2FloatTrig).
-bool fixedPointTrig(TrigFunction fn, bool xneg, u128 c, int q, Round rounding, Context *ctxnull, D128 *out);
+bool fixedPointTrig(D128 *out, TrigFunction fn, bool xneg, u128 c, int q, Round rounding, Context *ctxnull);
 
 // The same for |x| from 10^-20 to below 10^-3, in a 4-word binary floating point and a window
 // of 130 bits, for the short x whose series' first terms are exact in 34 digits and so leave the
 // result too near a rounding boundary for fixedPointTrig.
-bool fixedPointTrigNearZero(TrigFunction fn, bool xneg, u128 c, int q, Round rounding, Context *ctxnull, D128 *out);
+bool fixedPointTrigNearZero(D128 *out, TrigFunction fn, bool xneg, u128 c, int q, Round rounding, Context *ctxnull);
 
 // c mod 10^k, and whether c / 10^k, rounded down, is odd: k from 1 to 34, c below 10^34.
-u128 fixedFractionOfTen(u128 c, int k, bool *odd);
+u128 fixedFractionOfTen(bool *odd, u128 c, int k);
 
 // The inverse functions: the angle of a point (x, y) from a table of atan((2j + 1)/128), j from 0
 // to 63, one division and a short series; for y/x below 2^-11 the series alone; asin and acos
@@ -42,16 +42,16 @@ u128 fixedFractionOfTen(u128 c, int k, bool *odd);
 
 // The angle of the point (xc, yc 10^q) or, if left, (-xc, yc 10^q), yc and xc nonzero, in
 // radians or, if pi, in half-revolutions, times 10^e10, with the sign neg. q from -73 to 73.
-bool fixedPointAngle(bool pi, bool neg, bool left, u128 yc, u128 xc, int q, int e10, Round rounding, Context *ctxnull,
-                     D128 *out);
+bool fixedPointAngle(D128 *out, bool pi, bool neg, bool left, u128 yc, u128 xc, int q, int e10, Round rounding,
+                     Context *ctxnull);
 
 // asin (or acos, if acos) of a = (-1)^neg c 10^q, |a| from 10^-74 to below 1, in radians or, if pi,
 // in half-revolutions.
-bool fixedPointArcSinCos(bool acos, bool pi, bool neg, u128 c, int q, Round rounding, Context *ctxnull, D128 *out);
+bool fixedPointArcSinCos(D128 *out, bool acos, bool pi, bool neg, u128 c, int q, Round rounding, Context *ctxnull);
 
 // asin (if asin) or atan of t = (yc / xc) 10^q, |t| from 10^-41 to below 10^-3, with the sign neg,
 // in a 4-word binary floating point and a window of 130 bits, for the short t that leave the
 // result too near a rounding boundary for fixedPointAngle and fixedPointArcSinCos.
-bool fixedPointArcNearZero(bool asin, bool neg, u128 yc, u128 xc, int q, Round rounding, Context *ctxnull, D128 *out);
+bool fixedPointArcNearZero(D128 *out, bool asin, bool neg, u128 yc, u128 xc, int q, Round rounding, Context *ctxnull);
 
 #endif

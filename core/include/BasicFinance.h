@@ -31,7 +31,7 @@ D128 d128_mortgagePayment_tte(D128 principal, D128 periodicRate, int numPayments
 // Full amortization schedule -- one `AmortizationRow` per payment period. The
 // final balance is clamped to exactly zero when its magnitude is below half a
 // cent (fixed-payment rounding artifact).
-void d128_amortizationSchedule_tte(D128 principal, D128 periodicRate, int numPayments, AmortizationRow *out);
+void d128_amortizationSchedule_tte(AmortizationRow *out, D128 principal, D128 periodicRate, int numPayments);
 // Present value of an ordinary annuity: PMT * (1 - (1+r)^-n) / r. r = 0 -> PMT * n.
 D128 d128_presentValueAnnuity_tte(D128 payment, D128 periodicRate, int numPeriods);
 // Future value of an ordinary annuity: PMT * ((1+r)^n - 1) / r. r = 0 -> PMT * n.

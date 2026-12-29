@@ -28,13 +28,13 @@ static Base2Float expValue(Fixed192 y, int k) {
 }
 
 // v, at least 10^-42 and below 2^128, rounded, its error being below 2^-window of a unit.
-static bool roundValue(Base2Float v, int window, bool neg, Round rounding, Context *ctxnull, D128 *out) {
+static bool roundValue(D128 *out, Base2Float v, int window, bool neg, Round rounding, Context *ctxnull) {
     if (window < 20) { return false; }
     uint64_t m[5] = {0, v.w[0], v.w[1], v.w[2], v.w[3]}; // v = m / 2^(320 - v.e)
     int guess = (int)floor(((double)v.e - 1) * 0.30102999566398120);
     u128 z;
     bool aboveHalf;
-    if (!fixedDecimal(m, 5, 320 - v.e, &guess, window, &z, &aboveHalf)) { return false; }
+    if (!fixedDecimal(&z, &aboveHalf, m, 5, 320 - v.e, &guess, window)) { return false; }
     *out = roundFixed(neg, z, aboveHalf, guess - 33, rounding, ctxnull);
     return true;
 }
@@ -62,7 +62,7 @@ static void lnOfTwice(u128 c, int q, uint64_t s[4]) {
 
 // s, a logarithm with an absolute error below 2^-189.4 and at least 2^-190, or, when halve, half
 // of it, rounded.
-static bool roundLog(uint64_t s[4], bool halve, bool neg, Round rounding, Context *ctxnull, D128 *out) {
+static bool roundLog(D128 *out, uint64_t s[4], bool halve, bool neg, Round rounding, Context *ctxnull) {
     int top = 3;
     while ((top > 0) && (s[top] == 0)) { top--; }
     int b = 64 * top + bitLen_u64(s[top]); // s is in [2^(b - 193), 2^(b - 192)): R = b - 4
@@ -77,7 +77,7 @@ static bool roundLog(uint64_t s[4], bool halve, bool neg, Round rounding, Contex
     int guess = (int)floor((double)(b - 193) * 0.30102999566398120);
     u128 z;
     bool aboveHalf;
-    if (!fixedDecimal(s, 4, 192, &guess, window, &z, &aboveHalf)) { return false; }
+    if (!fixedDecimal(&z, &aboveHalf, s, 4, 192, &guess, window)) { return false; }
     *out = roundFixed(neg, z, aboveHalf, guess - 33, rounding, ctxnull);
     return true;
 }
@@ -116,7 +116,7 @@ static Base2Float atanhOverX(Base2Float x2) {
 // The series near 0. Each 4-word step is low by less than 2^-255 of its value, and the series
 // leave out less than 2^-224: R is above 244, so the window can be 130. It must be that wide for
 // a short x, whose first terms can be exact in 34 digits: cosh 4E-16 = 1 + 8E-32 + 6.7E-64.
-static bool nearZero(HyperbolicFunction fn, bool neg, Base2Float x, Round rounding, Context *ctxnull, D128 *out) {
+static bool nearZero(D128 *out, HyperbolicFunction fn, bool neg, Base2Float x, Round rounding, Context *ctxnull) {
     Base2Float x2 = W(sqr)(x), v;
     switch (fn) {
     case HYPERBOLIC_FUNCTION_SINH: v = W(mul)(x, sinhOverX(x2)); break;
@@ -125,15 +125,15 @@ static bool nearZero(HyperbolicFunction fn, bool neg, Base2Float x, Round roundi
     case HYPERBOLIC_FUNCTION_ASINH: v = W(mul)(x, asinhOverX(x2)); break;
     default: v = W(mul)(x, atanhOverX(x2)); break; // atanh
     }
-    return roundValue(v, 130, neg, rounding, ctxnull, out);
+    return roundValue(out, v, 130, neg, rounding, ctxnull);
 }
 
 // sinh, cosh and tanh
-static bool expBased(HyperbolicFunction fn, bool neg, u128 c, int q, Round rounding, Context *ctxnull, D128 *out) {
+static bool expBased(D128 *out, HyperbolicFunction fn, bool neg, u128 c, int q, Round rounding, Context *ctxnull) {
     uint64_t o[5];
     ofDecimal_fixed64_256(o, c, q); // |x|, below 10^5 here, and at least 10^-20
     if ((o[4] == 0) && ((o[3] >> 48) == 0)) { // below 2^-16
-        return nearZero(fn, neg, decimalValue(c, q), rounding, ctxnull, out);
+        return nearZero(out, fn, neg, decimalValue(c, q), rounding, ctxnull);
     }
     if (fn == HYPERBOLIC_FUNCTION_TANH) {
         if (o[4] >= 40) { // 1 - 2e^-2|x| (1 - ...), and 2e^-80 is below half a unit below 1
@@ -146,9 +146,9 @@ static bool expBased(HyperbolicFunction fn, bool neg, u128 c, int q, Round round
         o[0] <<= 1;
         Fixed192 y;
         int k;
-        if (!expCore(o, false, &y, &k)) { return false; }
+        if (!expCore(&y, &k, o, false)) { return false; }
         Base2Float one = W(of)(1), t = W(sub)(one, W(scale)(W(inv)(W(add)(expValue(y, k), one)), 1));
-        return roundValue(t, 69 + t.e, neg, rounding, ctxnull, out);
+        return roundValue(out, t, 69 + t.e, neg, rounding, ctxnull);
     }
     if (o[4] >= 70) { // e^|x| / 2 = e^(|x| - ln 2): e^-|x| is below 2^-89 of a unit, and expFixed's error 2^-75
         if (o[4] >= 14200) { // e^14200 / 2 is above 10^6166
@@ -156,12 +156,12 @@ static bool expBased(HyperbolicFunction fn, bool neg, u128 c, int q, Round round
             return true;
         }
         uint64_t b = 0;
-        for (int i = 0; i < 4; i++) { b = subBorrow64(b, o[i], FIXED_LN2[i], &o[i]); }
+        for (int i = 0; i < 4; i++) { b = subBorrow64(&o[i], b, o[i], FIXED_LN2[i]); }
         o[4] -= b;
         u128 z;
         bool aboveHalf;
         int e10;
-        if (!expFixed(o, false, 0, false, 74, &z, &aboveHalf, &e10)) { return false; }
+        if (!expFixed(&z, &aboveHalf, &e10, o, false, 0, false, 74)) { return false; }
         *out = roundFixed(neg, z, aboveHalf, e10, rounding, ctxnull);
         return true;
     }
@@ -170,26 +170,26 @@ static bool expBased(HyperbolicFunction fn, bool neg, u128 c, int q, Round round
     uint64_t o2[5] = {o[0], o[1], o[2], o[3], o[4]};
     Fixed192 y1, y2;
     int k1, k2;
-    if (!expCore(o, false, &y1, &k1) || !expCore(o2, true, &y2, &k2)) { return false; }
+    if (!expCore(&y1, &k1, o, false) || !expCore(&y2, &k2, o2, true)) { return false; }
     Base2Float e1 = expValue(y1, k1), e2 = expValue(y2, k2), sum = W(add)(e1, e2);
-    if (fn == HYPERBOLIC_FUNCTION_COSH) { return roundValue(W(scale)(sum, -1), 69, false, rounding, ctxnull, out); }
+    if (fn == HYPERBOLIC_FUNCTION_COSH) { return roundValue(out, W(scale)(sum, -1), 69, false, rounding, ctxnull); }
     Base2Float d = W(sub)(e1, e2);
-    return roundValue(W(scale)(d, -1), 69 - (sum.e - d.e), neg, rounding, ctxnull, out);
+    return roundValue(out, W(scale)(d, -1), 69 - (sum.e - d.e), neg, rounding, ctxnull);
 }
 
 // asinh, acosh and atanh
-static bool lnBased(HyperbolicFunction fn, bool neg, u128 c, int q, Round rounding, Context *ctxnull, D128 *out) {
+static bool lnBased(D128 *out, HyperbolicFunction fn, bool neg, u128 c, int q, Round rounding, Context *ctxnull) {
     int sci = q + digitLen_u128(u128_lo(c), u128_hi(c)) - 1;
     uint64_t s[4];
     if (sci >= 30) { // asinh or acosh: ln 2|x|
         lnOfTwice(c, q, s);
-        return roundLog(s, false, neg, rounding, ctxnull, out);
+        return roundLog(out, s, false, neg, rounding, ctxnull);
     }
     Base2Float x = decimalValue(c, q), one = W(of)(1);
-    if ((fn != HYPERBOLIC_FUNCTION_ACOSH) && (x.e <= -16)) { return nearZero(fn, neg, x, rounding, ctxnull, out); } // below 2^-16
+    if ((fn != HYPERBOLIC_FUNCTION_ACOSH) && (x.e <= -16)) { return nearZero(out, fn, neg, x, rounding, ctxnull); } // below 2^-16
     if (fn == HYPERBOLIC_FUNCTION_ASINH) {
         lnOfValue(W(add)(x, W(sqrt)(W(add)(W(sqr)(x), one))), s); // ln(|x| + sqrt(x^2 + 1))
-        return roundLog(s, false, neg, rounding, ctxnull, out);
+        return roundLog(out, s, false, neg, rounding, ctxnull);
     }
     // |x - 1|, exactly when q is from -34 to 0
     Base2Float less = ((q <= 0) && (q >= -34))
@@ -198,19 +198,19 @@ static bool lnBased(HyperbolicFunction fn, bool neg, u128 c, int q, Round roundi
     less.neg = false;
     if ((fn == HYPERBOLIC_FUNCTION_ACOSH) && (less.e <= -16)) { // d = x - 1 below 2^-16: 2 asinh sqrt(d/2), as nearZero
         Base2Float half = W(scale)(less, -1), y = W(sqrt)(half);
-        return roundValue(W(scale)(W(mul)(y, asinhOverX(half)), 1), 130, false, rounding, ctxnull, out);
+        return roundValue(out, W(scale)(W(mul)(y, asinhOverX(half)), 1), 130, false, rounding, ctxnull);
     }
     if (fn == HYPERBOLIC_FUNCTION_ACOSH) { // ln(1 + d + sqrt(d (d + 2))), d = x - 1
         lnOfValue(W(add)(one, W(add)(less, W(sqrt)(W(mul)(less, W(add)(less, W(of)(2)))))), s);
-        return roundLog(s, false, false, rounding, ctxnull, out);
+        return roundLog(out, s, false, false, rounding, ctxnull);
     }
     lnOfValue(W(div)(W(add)(one, x), less), s); // atanh: ln((1 + |x|) / (1 - |x|)) / 2
-    return roundLog(s, true, neg, rounding, ctxnull, out);
+    return roundLog(out, s, true, neg, rounding, ctxnull);
 }
 
-bool fixedPointHyperbolic(HyperbolicFunction fn, bool neg, u128 c, int q, Round rounding, Context *ctxnull, D128 *out) {
+bool fixedPointHyperbolic(D128 *out, HyperbolicFunction fn, bool neg, u128 c, int q, Round rounding, Context *ctxnull) {
     if ((fn == HYPERBOLIC_FUNCTION_SINH) || (fn == HYPERBOLIC_FUNCTION_COSH) || (fn == HYPERBOLIC_FUNCTION_TANH)) {
-        return expBased(fn, neg, c, q, rounding, ctxnull, out);
+        return expBased(out, fn, neg, c, q, rounding, ctxnull);
     }
-    return lnBased(fn, neg, c, q, rounding, ctxnull, out);
+    return lnBased(out, fn, neg, c, q, rounding, ctxnull);
 }

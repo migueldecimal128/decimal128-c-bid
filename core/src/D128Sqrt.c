@@ -77,6 +77,6 @@ static D128 sqrtMagnitudeFnz_ctxnull(D128 x, Round rounding, Context *ctxnull) {
 // this holds exactly when its root reduces to <=34 significant digits.
 static bool isMultipleOfPow10_4(U256 s) {
     uint64_t w[4] = {(uint64_t)s.dw0, (uint64_t)s.dw1, (uint64_t)s.dw2, (uint64_t)s.dw3}, rem = 0;
-    for (int i = 3; i >= 0; i--) { (void)udiv128_pow10(rem, w[i], 4, &rem); }
+    for (int i = 3; i >= 0; i--) { (void)udiv128_pow10(&rem, rem, w[i], 4); }
     return rem == 0;
 }

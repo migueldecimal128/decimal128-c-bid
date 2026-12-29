@@ -19,7 +19,7 @@ static void test_rejectsWhitespaceOrEmpty(void) {
     };
     for (size_t i = 0; i < sizeof inputs / sizeof inputs[0]; i++) {
         D128 x;
-        CHECK(!d128_parse(inputs[i], &x), "d128_parse(\"%s\") expected to fail (empty/whitespace)", inputs[i]);
+        CHECK(!d128_parse(&x, inputs[i]), "d128_parse(\"%s\") expected to fail (empty/whitespace)", inputs[i]);
     }
 }
 

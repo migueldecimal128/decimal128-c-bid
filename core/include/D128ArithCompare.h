@@ -111,7 +111,7 @@ PRIM_ALWAYS_INLINE int d128_cmp_coeff64(D128 x, D128 y) {
     uint64_t scaled = xCoefficient ^ difference, other = yCoefficient ^ difference;
     uint64_t gapMagnitude = (uint64_t)((gap ^ swapped) - swapped);
     uint64_t low;
-    uint64_t high = mul64(scaled, pow10_64((int)(gapMagnitude < 19 ? gapMagnitude : 19)), &low);
+    uint64_t high = mul64(&low, scaled, pow10_64((int)(gapMagnitude < 19 ? gapMagnitude : 19)));
     uint64_t far = ((uint64_t)(INT64_C(19) - (int64_t)gapMagnitude) >> 63) & ((scaled | -scaled) >> 63);
     int64_t below = (int64_t)(low < other), above = (int64_t)(other < low);
     int64_t beyond = (int64_t)(((high | -high) >> 63) | far);

@@ -30,29 +30,29 @@
 #define FIXED_POINT_BASE_10 10
 
 // e^x for a finite nonzero x.
-bool fixedPointExp(D128 x, Round rounding, Context *ctxnull, D128 *out);
+bool fixedPointExp(D128 *out, D128 x, Round rounding, Context *ctxnull);
 
 // 10^x for a finite nonzero x. A whole x gives its exact power of ten, with the preferred
 // exponent 0 (IEEE 754-2019 9.2.2) or as near to it as 34 digits allow.
-bool fixedPointExp10(D128 x, Round rounding, Context *ctxnull, D128 *out);
+bool fixedPointExp10(D128 *out, D128 x, Round rounding, Context *ctxnull);
 
 // 2^x for a finite nonzero x that is not a whole number (the caller takes those: 2^n is pown).
-bool fixedPointExp2(D128 x, Round rounding, Context *ctxnull, D128 *out);
+bool fixedPointExp2(D128 *out, D128 x, Round rounding, Context *ctxnull);
 
 // base^x - 1, for base FIXED_POINT_BASE_E, _2 or _10, for a finite nonzero x.
-bool fixedPointExpMinusOne(D128 x, int base, Round rounding, Context *ctxnull, D128 *out);
+bool fixedPointExpMinusOne(D128 *out, D128 x, int base, Round rounding, Context *ctxnull);
 
 // The log of x in base FIXED_POINT_BASE_*, for a finite x above zero.
-bool fixedPointLog(D128 x, int base, Round rounding, Context *ctxnull, D128 *out);
+bool fixedPointLog(D128 *out, D128 x, int base, Round rounding, Context *ctxnull);
 
 // The log of 1 + x in base FIXED_POINT_BASE_*, for a finite nonzero x above -1.
-bool fixedPointLogOnePlus(D128 x, int base, Round rounding, Context *ctxnull, D128 *out);
+bool fixedPointLogOnePlus(D128 *out, D128 x, int base, Round rounding, Context *ctxnull);
 
 // m / 2^sh (m has n words, at most 9, sh at least 192) as its 34 digits z * 10^(*guess - 33),
 // *guess being the power of ten of the first digit, tried and corrected up to three times, and
 // whether the fraction after z is above a half. False when the fraction is within 2^-window
 // (window at most 256) of 0 or of a half, so that an error below that might change the rounding.
-bool fixedDecimal(const uint64_t *m, int n, int sh, int *guess, int window, u128 *zOut, bool *aboveHalf);
+bool fixedDecimal(u128 *zOut, bool *aboveHalf, const uint64_t *m, int n, int sh, int *guess, int window);
 
 // z * 10^e10 and a fraction after it that is neither 0 nor a half, rounded.
 D128 roundFixed(bool neg, u128 z, bool aboveHalf, int e10, Round rounding, Context *ctxnull);

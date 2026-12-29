@@ -298,8 +298,8 @@ static inline uint64_t d128_isFiniteCanonicalBit(D128 x) {
     uint64_t h = (uint64_t)x.bidHi64;
     uint64_t c1 = h & (uint64_t)D128_HI64_COEFF_MASK;
     uint64_t z;
-    uint64_t below = subBorrow64(subBorrow64(0, (uint64_t)x.bidLo64, (uint64_t)pow10_128_dw0(34), &z), c1,
-                                 (uint64_t)pow10_128_dw1(34), &z);
+    uint64_t below = subBorrow64(&z, subBorrow64(&z, 0, (uint64_t)x.bidLo64, (uint64_t)pow10_128_dw0(34)),
+                                 c1, (uint64_t)pow10_128_dw1(34));
     return ~((h & (h << 1)) >> 62) & below;
 }
 

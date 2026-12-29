@@ -90,7 +90,7 @@ static const int64_t infinityBytes =
 
 // MARK: - Boundary API
 
-bool d128_parse_ctxnull(const char *s, Context *ctxnull, D128 *out) {
+bool d128_parse_ctxnull(D128 *out, const char *s, Context *ctxnull) {
     Txt txt = {.p = s};
     D128ParseResult r = parseDec34_ctxnull(&txt, ctxnull);
     if (r.status == PARSE_STATUS_SUCCESS) {
@@ -102,17 +102,17 @@ bool d128_parse_ctxnull(const char *s, Context *ctxnull, D128 *out) {
     return false;
 }
 
-bool d128_parse(const char *s, D128 *out) {
-    return d128_parse_ctxnull(s, NULL, out);
+bool d128_parse(D128 *out, const char *s) {
+    return d128_parse_ctxnull(out, s, NULL);
 }
 
-bool d128_parse_ctx(const char *s, Context *ctx, D128 *out) {
-    return d128_parse_ctxnull(s, ctx, out);
+bool d128_parse_ctx(D128 *out, const char *s, Context *ctx) {
+    return d128_parse_ctxnull(out, s, ctx);
 }
 
 D128 d128_parseOrNaN(const char *s) {
     D128 out;
-    if (d128_parse(s, &out)) {
+    if (d128_parse(&out, s)) {
         return out;
     }
     return D128_QNAN0;

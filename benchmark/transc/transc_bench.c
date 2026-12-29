@@ -85,12 +85,12 @@ static void loadPools(const char *path) {
         if (op == OP_COUNT) { continue; }
         if (counts[op] == POOL_SIZE) { fail("too many inputs", line); }
         Arg *arg = &pools[op][counts[op]];
-        if ((a == NULL) || (!d128_parse(a, &arg->x))) { fail("bad operand", line); }
+        if ((a == NULL) || (!d128_parse(&arg->x, a))) { fail("bad operand", line); }
         arg->y = arg->x;
         arg->n = 0;
         if (b != NULL) {
             if (op == OP_POW) {
-                if (!d128_parse(b, &arg->y)) { fail("bad operand", line); }
+                if (!d128_parse(&arg->y, b)) { fail("bad operand", line); }
             } else {
                 char *end = NULL;
                 long v = strtol(b, &end, 10);

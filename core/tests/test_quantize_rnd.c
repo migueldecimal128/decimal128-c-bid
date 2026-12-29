@@ -30,7 +30,7 @@ static int failures = 0;
 
 static D128 P(const char *s) {
     D128 d;
-    d128_parse(s, &d);
+    d128_parse(&d, s);
     return d;
 }
 static bool eqv(D128 a, const char *s) { return d128_cmp754Quiet(a, P(s)) == CMP754_EQ; }

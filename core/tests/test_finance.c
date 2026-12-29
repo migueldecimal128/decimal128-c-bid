@@ -28,7 +28,7 @@ static void test_finance(void) {
     check("mortgagePayment zero-rate", "1000", d128_mortgagePayment_tte(dec("12000"), dec("0"), 12));
     // amortization schedule
     static AmortizationRow sched[360];
-    d128_amortizationSchedule_tte(dec("200000"), dec("0.005"), 360, sched);
+    d128_amortizationSchedule_tte(sched, dec("200000"), dec("0.005"), 360);
     checkTol("amort row1 interest", "1000", sched[0].interest, "1e-10");
     checkTol("amort final balance", "0", sched[359].balance, "0.01");
     // annuity PV / FV

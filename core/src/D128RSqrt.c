@@ -69,7 +69,7 @@ static int wordCount(const uint64_t *w, int n) {
 // Whether w (n words) is a multiple of 10^k, k at most 19.
 static bool multipleOfPow10(const uint64_t *w, int n, int k) {
     uint64_t rem = 0;
-    for (int i = n - 1; i >= 0; i--) { (void)udiv128_pow10(rem, w[i], k, &rem); }
+    for (int i = n - 1; i >= 0; i--) { (void)udiv128_pow10(&rem, rem, w[i], k); }
     return rem == 0;
 }
 
@@ -89,8 +89,8 @@ static D128 rSqrtFnz(D128 x, Round rounding, Context *ctxnull) {
     // N = 10^m, m at most 110: below 2^366.
     uint64_t t1[4], t2[4], n[8];
     int m1 = (m > 77) ? 77 : m, m2 = m - m1;
-    pow10_4(m1, &t1[0], &t1[1], &t1[2], &t1[3]);
-    pow10_4(m2, &t2[0], &t2[1], &t2[2], &t2[3]);
+    pow10_4(&t1[0], &t1[1], &t1[2], &t1[3], m1);
+    pow10_4(&t2[0], &t2[1], &t2[2], &t2[3], m2);
     mul_u64Array(n, t1, 4, t2, 4);
     int nn = wordCount(n, 8), nc = wordCount(c, 2);
     // R = floor(N / c), below 10^76 < 2^253, and whether anything is left over.
@@ -103,7 +103,7 @@ static D128 rSqrtFnz(D128 x, Round rounding, Context *ctxnull) {
     // rem = R - s^2, at most 2s
     uint64_t sq[8], rem[4], b = 0;
     sqr_u64Array(sq, s, 4);
-    for (int i = 0; i < 4; i++) { b = subBorrow64(b, r[i], sq[i], &rem[i]); }
+    for (int i = 0; i < 4; i++) { b = subBorrow64(&rem[i], b, r[i], sq[i]); }
     // N / c - s^2 = rem + f, with f = (N mod c) / c in [0, 1). Against (s + 1/2)^2 - s^2 = s + 1/4:
     // rem < s is below a half, rem > s above; at rem = s it is f against 1/4.
     int cmp = 0;
@@ -120,8 +120,8 @@ static D128 rSqrtFnz(D128 x, Round rounding, Context *ctxnull) {
         // N mod c = N - R c, below c < 2^117; 4 (N mod c) against c.
         uint64_t rc[6], left[2];
         mul_u64Array(rc, r, 4, c, 2);
-        b = subBorrow64(0, n[0], rc[0], &left[0]);
-        b = subBorrow64(b, n[1], rc[1], &left[1]);
+        b = subBorrow64(&left[0], 0, n[0], rc[0]);
+        b = subBorrow64(&left[1], b, n[1], rc[1]);
         u128 four = u128_shl(pack_128_64x64(left[1], left[0]), 2), cc = pack_128_64x64(c[1], c[0]);
         residue = u128_lt(four, cc) ? RESIDUE_LT_HALF : (u128_lt(cc, four) ? RESIDUE_GT_HALF : RESIDUE_HALF);
     }

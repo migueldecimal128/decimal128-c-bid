@@ -68,7 +68,7 @@ static D128 hyperbolic(HyperbolicFunction fn, D128 x, Round rounding, Context *c
     if (fn == HYPERBOLIC_FUNCTION_COSH) { neg = false; }
     if (((fn == HYPERBOLIC_FUNCTION_SINH) || (fn == HYPERBOLIC_FUNCTION_COSH)) && (q + n > 5)) { return finalizeOverflow_ctxnull(neg, rounding, ctxnull); }
     D128 r;
-    if (fixedPointHyperbolic(fn, neg, c, q, rounding, ctxnull, &r)) { return r; }
+    if (fixedPointHyperbolic(&r, fn, neg, c, q, rounding, ctxnull)) { return r; }
     return base2FloatHyperbolic(fn, neg, c, q, rounding, ctxnull);
 }
 

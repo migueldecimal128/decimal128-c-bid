@@ -52,7 +52,7 @@ static bool parseMode(const char *s, Round *out) {
 
 static D128 parseOrDie(const char *s) {
     D128 d;
-    if (!d128_parse(s, &d)) {
+    if (!d128_parse(&d, s)) {
         fprintf(stderr, "bad operand %s\n", s);
         exit(2);
     }

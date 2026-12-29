@@ -118,7 +118,7 @@ U128 dpd128Encode(D128 d) {
         // The coefficient is below 10^34, so its high word is below 10^18 and the quotient fits
         // one word.
         uint64_t rem18;
-        int64_t binHi = (int64_t)udiv128_pow10((uint64_t)coeff.dw1, (uint64_t)coeff.dw0, 18, &rem18);
+        int64_t binHi = (int64_t)udiv128_pow10(&rem18, (uint64_t)coeff.dw1, (uint64_t)coeff.dw0, 18);
         binLo = (int64_t)rem18;
         // qHi holds the upper (dlen - 18) digits, at most 16; if >= 16 digits
         // peel the top digit into mostSigBcd4.

@@ -48,8 +48,8 @@ static const uint64_t RTI_RECIP10_WIDE[15] = {
 // roundings can make it 1. An integral finite x is returned unchanged.
 // Returns false for Round05Up and every x that is not canonical finite, which the
 // general body takes.
-PRIM_ALWAYS_INLINE bool roundToIntegralDirect(D128 x, Round rounding, Context *ctxnull,
-                                              bool suppressInexact, D128 *z) {
+PRIM_ALWAYS_INLINE bool roundToIntegralDirect(D128 *z, D128 x, Round rounding,
+                                              Context *ctxnull, bool suppressInexact) {
     if (!d128_isFiniteCanonical(x)) {
         return false;
     }
@@ -82,23 +82,23 @@ PRIM_ALWAYS_INLINE bool roundToIntegralDirect(D128 x, Round rounding, Context *c
             // < 2^128): one correction.
             uint64_t m = RTI_RECIP10_WIDE[(k - 20) & 15];
             uint64_t l00, l10, carry;
-            uint64_t h00 = mul64(c0, m, &l00);
-            uint64_t h10 = mul64(c1, m, &l10);
-            add64(l10, h00, 0, &carry);
+            uint64_t h00 = mul64(&l00, c0, m);
+            uint64_t h10 = mul64(&l10, c1, m);
+            add64(&carry, l10, h00, 0);
             q0 = h10 + carry;
             uint64_t pl, b;
-            uint64_t ph = mul64(q0, d0, &pl) + q0 * d1;
-            r0 = sub64(c0, pl, 0, &b);
-            r1 = sub64(c1, ph, b, &b);
+            uint64_t ph = mul64(&pl, q0, d0) + q0 * d1;
+            r0 = sub64(&b, c0, pl, 0);
+            r1 = sub64(&b, c1, ph, b);
             uint64_t lt;
-            sub64(r0, d0, 0, &lt);
-            sub64(r1, d1, lt, &lt);
+            sub64(&lt, r0, d0, 0);
+            sub64(&lt, r1, d1, lt);
             uint64_t ge = lt ^ 1; // 1 when the remainder reaches 10^k
             q0 += ge;
-            r0 = sub64(r0, d0 & (0 - ge), 0, &b);
-            r1 = sub64(r1, d1 & (0 - ge), b, &b);
+            r0 = sub64(&b, r0, d0 & (0 - ge), 0);
+            r1 = sub64(&b, r1, d1 & (0 - ge), b);
         } else {
-            divRemPow10_recip128(c0, c1, k, &q0, &q1, &r0, &r1);
+            divRemPow10_recip128(&q0, &q1, &r0, &r1, c0, c1, k);
         }
         uint64_t h0 = (d0 >> 1) | (d1 << 63), h1 = d1 >> 1;
         above = (r1 > h1) || (r1 == h1 && r0 > h0);
@@ -131,7 +131,7 @@ static D128 roundToIntegralGeneral(D128 x, Round rounding, Context *ctxnull, boo
 PRIM_ALWAYS_INLINE D128 roundToIntegralEntry(D128 x, Round rounding, Context *ctxnull,
                                              bool suppressInexact) {
     D128 z;
-    if (roundToIntegralDirect(x, rounding, ctxnull, suppressInexact, &z)) {
+    if (roundToIntegralDirect(&z, x, rounding, ctxnull, suppressInexact)) {
         return z;
     }
     return roundToIntegralGeneral(x, rounding, ctxnull, suppressInexact);

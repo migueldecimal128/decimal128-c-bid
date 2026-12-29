@@ -639,7 +639,7 @@ DispatchResult rdisp_run(const RosettaCase *tc, Context *ctx) {
     // impossible failure, poison with sNaN0 (matches the Swift `?? D128_SNAN0`).
     case OP_d128_parse: {
         D128 parsed;
-        bool ok = d128_parse(tc->operands[0], &parsed);
+        bool ok = d128_parse(&parsed, tc->operands[0]);
         if (strcmp(tc->resultStr, "FAIL") == 0) { return boolResult(tc, ok); }
         return decUnary(tc, ok ? parsed : D128_SNAN0);
     }
@@ -653,7 +653,7 @@ DispatchResult rdisp_run(const RosettaCase *tc, Context *ctx) {
         // Rounding parse: rounds to 34 digits in the case's mode, raises flags.
         // A rejected string yields NaN (+ invalid).
         D128 parsed;
-        bool ok = d128_parse_ctx(tc->operands[0], ctx, &parsed);
+        bool ok = d128_parse_ctx(&parsed, tc->operands[0], ctx);
         return decUnary(tc, ok ? parsed : D128_QNAN0);
     }
     case OP_d128_roundToIntegral_ctx: {

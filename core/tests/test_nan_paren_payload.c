@@ -77,8 +77,8 @@ static void test_parenFormEqualsBareForm(void) {
         const char *paren = equivalentPairs[i][0];
         const char *bare = equivalentPairs[i][1];
         D128 p, b;
-        bool okP = d128_parse(paren, &p);
-        bool okB = d128_parse(bare, &b);
+        bool okP = d128_parse(&p, paren);
+        bool okB = d128_parse(&b, bare);
         CHECK(okP, "d128_parse(\"%s\") expected to succeed", paren);
         CHECK(okB, "d128_parse(\"%s\") expected to succeed", bare);
         if (okP && okB) {
@@ -92,7 +92,7 @@ static void test_rejectsMalformedParenPayload(void) {
     const size_t rejectCount = sizeof(rejects) / sizeof(rejects[0]);
     for (size_t i = 0; i < rejectCount; i++) {
         D128 d;
-        CHECK(!d128_parse(rejects[i], &d), "d128_parse(\"%s\") expected to fail, but succeeded",
+        CHECK(!d128_parse(&d, rejects[i]), "d128_parse(\"%s\") expected to fail, but succeeded",
               rejects[i]);
     }
 }
@@ -102,7 +102,7 @@ static void test_bareSpellingsStillParse(void) {
     const size_t bareCount = sizeof(bareStillAccepted) / sizeof(bareStillAccepted[0]);
     for (size_t i = 0; i < bareCount; i++) {
         D128 d;
-        CHECK(d128_parse(bareStillAccepted[i], &d), "d128_parse(\"%s\") expected to succeed",
+        CHECK(d128_parse(&d, bareStillAccepted[i]), "d128_parse(\"%s\") expected to succeed",
               bareStillAccepted[i]);
     }
 }
@@ -138,9 +138,9 @@ static void test_digitLimitCountsAsWritten(void) {
         paren34[4 + 35] = '\0';
 
         D128 p33, b33, p34;
-        bool okP33 = d128_parse(paren33, &p33);
-        bool okB33 = d128_parse(bare33, &b33);
-        bool okP34 = d128_parse(paren34, &p34);
+        bool okP33 = d128_parse(&p33, paren33);
+        bool okB33 = d128_parse(&b33, bare33);
+        bool okP34 = d128_parse(&p34, paren34);
         CHECK(okP33 && okB33 && okP34, "33/34-digit paren payloads parse");
         if (okP33 && okB33) {
             CHECK(d128_bitwiseEQ(p33, b33), "33-digit paren payload equals its bare twin");

@@ -11,7 +11,7 @@
 // Ported from decimal128-c-libbid 7180e91 (src/bid128_transcendental.c, d128bid_pow, from
 // "|u| = |y ln x|" to expFixed). The callers there and here have already taken every
 // special value, a negative x and an integer y.
-bool d128_powFixedPoint(D128 x, D128 y, Round rounding, Context *ctxnull, D128 *out) {
+bool d128_powFixedPoint(D128 *out, D128 x, D128 y, Round rounding, Context *ctxnull) {
     U128 cx = d128_u128(x), cy = d128_u128(y);
     u128 c = pack_128_64x64((uint64_t)cx.dw1, (uint64_t)cx.dw0), yc = pack_128_64x64((uint64_t)cy.dw1, (uint64_t)cy.dw0);
     int q = d128_qExp(x), yq = d128_qExp(y);
@@ -57,7 +57,7 @@ bool d128_powFixedPoint(D128 x, D128 y, Round rounding, Context *ctxnull, D128 *
     shift += 64;
     if (yq >= 0) {
         uint64_t t[4];
-        pow10_4(yq, &t[0], &t[1], &t[2], &t[3]);
+        pow10_4(&t[0], &t[1], &t[2], &t[3], yq);
         mul_u64Array(w, p, 7, t, 4);
     } else {
         int j = (15 - yq) >> 4;
@@ -74,7 +74,7 @@ bool d128_powFixedPoint(D128 x, D128 y, Round rounding, Context *ctxnull, D128 *
     u128 z;
     bool aboveHalf;
     int e10;
-    if (!expFixed(o, neg, 0, false, 42, &z, &aboveHalf, &e10)) { return false; }
+    if (!expFixed(&z, &aboveHalf, &e10, o, neg, 0, false, 42)) { return false; }
     // The fraction after z is neither 0 nor a half (expFixed), so the residue is one of the two.
     U128 coeff = {.dw0 = (int64_t)u128_lo(z), .dw1 = (int64_t)u128_hi(z)};
     *out = finalize_128_ctxnull(false, e10, coeff, aboveHalf ? RESIDUE_GT_HALF : RESIDUE_LT_HALF, rounding,

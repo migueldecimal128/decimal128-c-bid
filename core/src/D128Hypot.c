@@ -77,7 +77,7 @@ static D128 hypotSpecial(D128 x, D128 y, Context *ctxnull) {
 // r = c * 10^k, below 2^256.
 static void timesPow10(uint64_t r[4], u128 c, int k) {
     uint64_t t[4], p[6], cw[2] = {u128_lo(c), u128_hi(c)};
-    pow10_4(k, &t[0], &t[1], &t[2], &t[3]);
+    pow10_4(&t[0], &t[1], &t[2], &t[3], k);
     mul_u64Array(p, t, 4, cw, 2);
     for (int i = 0; i < 4; i++) { r[i] = p[i]; }
 }
@@ -104,8 +104,8 @@ static bool rootExact(uint64_t r[3], const uint64_t n[6]) {
         bool low = u.w[2] < quarter.w[2];
         Fixed192 t = low ? sub_fixed192(quarter, u) : sub_fixed192(u, quarter);
         t = mul_fixed192(t, q);
-        t = add_fixed192(t, t, &none);
-        q = low ? add_fixed192(q, t, &none) : sub_fixed192(q, t);
+        t = add_fixed192(&none, t, t);
+        q = low ? add_fixed192(&none, q, t) : sub_fixed192(q, t);
     }
     Fixed192 s = mul_fixed192(a, q); // sqrt(a) / 2, low by a few last bits
     shr_u64Array(r, 3, s.w, 3, sh / 2 - 1);
@@ -114,12 +114,12 @@ static bool rootExact(uint64_t r[3], const uint64_t n[6]) {
         sqr_u64Array(p, r, 3);
         uint64_t b = 0, e[6], any = 0;
         for (int i = 0; i < 6; i++) {
-            b = subBorrow64(b, n[i], p[i], &e[i]);
+            b = subBorrow64(&e[i], b, n[i], p[i]);
             any |= e[i];
         }
         if (b != 0) {
-            b = subBorrow64(0, r[0], 1, &r[0]);
-            b = subBorrow64(b, r[1], 0, &r[1]);
+            b = subBorrow64(&r[0], 0, r[0], 1);
+            b = subBorrow64(&r[1], b, r[1], 0);
             r[2] -= b;
             continue;
         }
@@ -129,8 +129,8 @@ static bool rootExact(uint64_t r[3], const uint64_t n[6]) {
             bool more = (e[2] != two[2]) ? (e[2] > two[2]) : ((e[1] != two[1]) ? (e[1] > two[1]) : (e[0] > two[0]));
             if (!more) { return false; }
         }
-        b = addCarry64(0, r[0], 1, &r[0]);
-        b = addCarry64(b, r[1], 0, &r[1]);
+        b = addCarry64(&r[0], 0, r[0], 1);
+        b = addCarry64(&r[1], b, r[1], 0);
         r[2] += b;
     }
 }
@@ -173,7 +173,7 @@ static D128 hypotFnzFnz(D128 x, D128 y, Round rounding, Context *ctxnull) {
     timesPow10(v, b, qb - e);
     sqr_u64Array(p, u, 3);
     sqr_u64Array(s, v, 3);
-    for (int i = 0; i < 6; i++) { c = addCarry64(c, p[i], s[i], &s[i]); }
+    for (int i = 0; i < 6; i++) { c = addCarry64(&s[i], c, p[i], s[i]); }
     bool exact = rootExact(r, s);
     int drop = sa - e - 36; // the root has sa - e or sa - e + 1 digits; keep 36 or 37
     if (exact && (drop == 0)) {
@@ -181,7 +181,7 @@ static D128 hypotFnzFnz(D128 x, D128 y, Round rounding, Context *ctxnull) {
         u128 z = pack_128_64x64(r[1], r[0]);
         while (e < low) {
             uint64_t r10;
-            u128 q10 = divPow10_q128r64_128(z, 1, &r10);
+            u128 q10 = divPow10_q128r64_128(&r10, z, 1);
             if (r10 != 0) { break; }
             z = q10;
             e++;
@@ -192,7 +192,7 @@ static D128 hypotFnzFnz(D128 x, D128 y, Round rounding, Context *ctxnull) {
     for (; drop > 0; drop -= 18) {
         int t = (drop < 18) ? drop : 18;
         uint64_t rem = 0;
-        for (int i = 2; i >= 0; i--) { r[i] = udiv128_pow10(rem, r[i], t, &rem); }
+        for (int i = 2; i >= 0; i--) { r[i] = udiv128_pow10(&rem, rem, r[i], t); }
         sticky |= rem;
         e += (drop < 18) ? drop : 18;
     }

@@ -43,12 +43,12 @@ static D128 fullPi(bool neg, Round rounding, Context *ctxnull) {
 
 // y/x = yc 10^yq / (xc 10^xq) as z 10^e, z of 36 digits (35 if it is 10^35 less 1) and the
 // remainder: true when the quotient is exact. Long division, digit by digit.
-static bool quotient(u128 yc, int yq, u128 xc, int xq, u128 *zOut, int *eOut) {
+static bool quotient(u128 *zOut, int *eOut, u128 yc, int yq, u128 xc, int xq) {
     unsigned digits[34];
     int ny = 0;
     for (u128 t = yc; !u128_is0(t); ny++) {
         uint64_t r;
-        u128 q = divPow10_q128r64_128(t, 1, &r);
+        u128 q = divPow10_q128r64_128(&r, t, 1);
         digits[ny] = (unsigned)r;
         t = q;
     }
@@ -102,17 +102,17 @@ static D128 angle(bool pi, bool neg, bool left, u128 yc, int yq, u128 xc, int xq
         if (!pi) { // y/x less a relative 10^-78 at most: 36 digits leave it on the same side of each half
             u128 z;
             int e;
-            bool exactQ = quotient(yc, yq, xc, xq, &z, &e);
+            bool exactQ = quotient(&z, &e, yc, yq, xc, xq);
             return quotientRounded(neg, z, e, exactQ, rounding, ctxnull);
         }
         // (y/x)/pi, its series' second term below 10^-78 of the first: y/x moved to 10^-40, and the
         // power of ten after
         int q = -40 - ny + nx, e10 = (yq - xq) - q;
-        if (fixedPointAngle(true, neg, false, yc, xc, q, e10, rounding, ctxnull, &r)) { return r; }
+        if (fixedPointAngle(&r, true, neg, false, yc, xc, q, e10, rounding, ctxnull)) { return r; }
         return base2FloatAngle(ARC_FUNCTION_ATAN2, true, neg, false, yc, yq, xc, xq, rounding, ctxnull);
     }
-    if (fixedPointAngle(pi, neg, left, yc, xc, yq - xq, 0, rounding, ctxnull, &r)) { return r; }
-    if (!pi && !left && (delta <= -3) && fixedPointArcNearZero(false, neg, yc, xc, yq - xq, rounding, ctxnull, &r)) {
+    if (fixedPointAngle(&r, pi, neg, left, yc, xc, yq - xq, 0, rounding, ctxnull)) { return r; }
+    if (!pi && !left && (delta <= -3) && fixedPointArcNearZero(&r, false, neg, yc, xc, yq - xq, rounding, ctxnull)) {
         return r;
     }
     if (!pi && !left && (delta <= -19)) {
@@ -120,7 +120,7 @@ static D128 angle(bool pi, bool neg, bool left, u128 yc, int yq, u128 xc, int xq
         // too near it for the fixed-point bound; it is y/x nudged down.
         u128 z;
         int e;
-        if (quotient(yc, yq, xc, xq, &z, &e)) { return quotientRounded(neg, z, e, true, rounding, ctxnull); }
+        if (quotient(&z, &e, yc, yq, xc, xq)) { return quotientRounded(neg, z, e, true, rounding, ctxnull); }
     }
     return base2FloatAngle(ARC_FUNCTION_ATAN2, pi, neg, left, yc, yq, xc, xq, rounding, ctxnull);
 }
@@ -186,12 +186,12 @@ static D128 arcSineCosine(bool acos, bool pi, D128 x, Round rounding, Context *c
     } else if (pi && (sci <= -40)) { // x / pi: as atanPi, the terms in x^3 below 10^-78 of it
         int qs = -40 - n, e10 = q - qs;
         D128 r;
-        if (fixedPointAngle(true, neg, false, c, pack_128_64x64(0, 1), qs, e10, rounding, ctxnull, &r)) { return r; }
+        if (fixedPointAngle(&r, true, neg, false, c, pack_128_64x64(0, 1), qs, e10, rounding, ctxnull)) { return r; }
         return base2FloatAngle(ARC_FUNCTION_ASIN, true, neg, false, c, q, pack_128_64x64(0, 0), 0, rounding, ctxnull);
     }
     D128 r;
-    if (fixedPointArcSinCos(acos, pi, neg, c, q, rounding, ctxnull, &r)) { return r; }
-    if (!acos && !pi && (sci <= -3) && fixedPointArcNearZero(true, neg, c, pack_128_64x64(0, 1), q, rounding, ctxnull, &r)) {
+    if (fixedPointArcSinCos(&r, acos, pi, neg, c, q, rounding, ctxnull)) { return r; }
+    if (!acos && !pi && (sci <= -3) && fixedPointArcNearZero(&r, true, neg, c, pack_128_64x64(0, 1), q, rounding, ctxnull)) {
         return r;
     }
     if (acos) { return base2FloatAngle(ARC_FUNCTION_ACOS, pi, false, neg, pack_128_64x64(0, 0), 0, c, q, rounding, ctxnull); }

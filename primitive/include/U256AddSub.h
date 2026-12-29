@@ -58,14 +58,14 @@ static inline Diff128Swap subAbs_d128swap_128x128(int64_t xDw0, int64_t xDw1,
     return d;
 #else
     uint64_t dlo, dhi;
-    uint64_t borrow = subBorrow64(0, (uint64_t)xDw0, (uint64_t)yDw0, &dlo);
-    borrow = subBorrow64(borrow, (uint64_t)xDw1, (uint64_t)yDw1, &dhi);
+    uint64_t borrow = subBorrow64(&dlo, 0, (uint64_t)xDw0, (uint64_t)yDw0);
+    borrow = subBorrow64(&dhi, borrow, (uint64_t)xDw1, (uint64_t)yDw1);
     bool swap = (borrow != 0);
     // (diff ^ mask) - mask over 128 bits, mask = swap ? all-ones : 0.
     uint64_t mask = (uint64_t)0 - (uint64_t)swap;
     uint64_t rlo, rhi;
-    uint64_t b = subBorrow64(0, dlo ^ mask, mask, &rlo);
-    subBorrow64(b, dhi ^ mask, mask, &rhi);
+    uint64_t b = subBorrow64(&rlo, 0, dlo ^ mask, mask);
+    subBorrow64(&rhi, b, dhi ^ mask, mask);
     Diff128Swap d = {.diffDw0 = (int64_t)rlo, .diffDw1 = (int64_t)rhi, .swap = swap};
     return d;
 #endif
