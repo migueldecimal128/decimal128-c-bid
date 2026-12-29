@@ -129,10 +129,38 @@ static void test_hash64IsFixed(void) {
     }
 }
 
+// d128_hash64 agrees with d128_isEqual: cohort members, both zeros and every NaN
+// hash alike; a few values that differ hash apart.
+static void test_hash64AgreesWithEquality(void) {
+    static const char *const groups[][5] = {
+        {"1", "1.00", "100E-2", NULL},
+        {"0", "-0", "0E+10", NULL},
+        {"NaN", "-NaN", "sNaN", "NaN123", NULL},
+        {"5E6144", "50E6143", "5000000000000000000000000000000000E6111", NULL},
+    };
+    for (size_t g = 0; g < sizeof(groups) / sizeof(groups[0]); g++) {
+        uint64_t h0 = d128_hash64(dec(groups[g][0]));
+        for (int i = 1; groups[g][i] != NULL; i++) {
+            CHECK(d128_hash64(dec(groups[g][i])) == h0, "hash64(%s) != hash64(%s)", groups[g][i], groups[g][0]);
+        }
+    }
+    static const char *const pairs[][2] = {
+        {"1", "-1"},
+        {"1", "10"},
+        {"Inf", "-Inf"},
+        {"0", "1E-6176"},
+    };
+    for (size_t i = 0; i < sizeof(pairs) / sizeof(pairs[0]); i++) {
+        CHECK(d128_hash64(dec(pairs[i][0])) != d128_hash64(dec(pairs[i][1])), "%s and %s hash alike", pairs[i][0],
+              pairs[i][1]);
+    }
+}
+
 int main(void) {
     test_hashEqualValuesHashEqual();
     test_hashKeyMatchesReference();
     test_hashDistinguishesSignAndExponent();
     test_hash64IsFixed();
+    test_hash64AgreesWithEquality();
     return finish("test_hash");
 }
