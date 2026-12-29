@@ -14,18 +14,18 @@
 
 #include <string.h> // memcpy (lane store)
 
-static int renderDecimalFull(D128 x, int formatStyle, char *out);
-static int toNonFiniteString(D128 x, uint8_t *ascii);
-static int toFiniteString(bool sign, int qExp, U128 u128, int formatStyle, uint8_t *ascii);
-static int toIntegerString(bool sign, U128 u128, uint8_t *ascii);
-static int toDecimalPointString(bool sign, int qExp, U128 u128, int digitLen, uint8_t *ascii);
-static int toExponentialString(bool sign, int eExp, U128 u128, int digitLen,
-                               uint8_t *ascii);
-static int toEngineeringString(bool sign, int eExp, U128 u128, int digitLen,
-                               uint8_t *ascii);
-static int toCoefficientQExpString(bool sign, int qExp, U128 u128, int digitLen, uint8_t *ascii);
-static int toIntelLibbidString(bool sign, int qExp, U128 u128, int digitLen, uint8_t *ascii);
-static int toIntelLibbidNonFinite(D128 x, uint8_t *ascii);
+static int renderDecimalFull(char *out, D128 x, int formatStyle);
+static int toNonFiniteString(uint8_t *ascii, D128 x);
+static int toFiniteString(uint8_t *ascii, bool sign, int qExp, U128 u128, int formatStyle);
+static int toIntegerString(uint8_t *ascii, bool sign, U128 u128);
+static int toDecimalPointString(uint8_t *ascii, bool sign, int qExp, U128 u128, int digitLen);
+static int toExponentialString(uint8_t *ascii, bool sign, int eExp, U128 u128,
+                               int digitLen);
+static int toEngineeringString(uint8_t *ascii, bool sign, int eExp, U128 u128,
+                               int digitLen);
+static int toCoefficientQExpString(uint8_t *ascii, bool sign, int qExp, U128 u128, int digitLen);
+static int toIntelLibbidString(uint8_t *ascii, bool sign, int qExp, U128 u128, int digitLen);
+static int toIntelLibbidNonFinite(uint8_t *ascii, D128 x);
 
 static int imax(int a, int b) { return (a > b) ? a : b; }
 static int imin(int a, int b) { return (a < b) ? a : b; }
@@ -129,7 +129,7 @@ static inline uint64_t laneWindow(Lanes64 lanes, int p) {
 }
 
 // Integer output of coefficient u (sign length s): writes out and the NUL, returns the length.
-static int renderIntegerU64(int s, uint64_t u, char *out) {
+static int renderIntegerU64(char *out, int s, uint64_t u) {
     int n = digitLen_int_128((int64_t)u, 0);
     if (n == 0) {
         n = 1;
@@ -147,7 +147,7 @@ static int renderIntegerU64(int s, uint64_t u, char *out) {
 
 // Decimal-point output of an n-digit coefficient u with f digits after the point
 // (f - n <= 5; f <= 6 when n is 0): writes out and the NUL, returns the length.
-static int renderDecimalU64(int s, uint64_t u, int n, int f, char *out) {
+static int renderDecimalU64(char *out, int s, uint64_t u, int n, int f) {
     Lanes64 lanes = u64ToLanes(u);
     int p = 24 - n;
     if (n > f) {
@@ -208,7 +208,7 @@ static inline void storeFour(char *p, uint32_t w) {
 
 // Plain output of c < 10^8 with f = -qExp (0..6) digits after the point, after a sign
 // of length s (0 or 1): writes out and the NUL, returns the length.
-static inline int renderDecimal8Digits(unsigned s, unsigned f, uint64_t c, char *out) {
+static inline int renderDecimal8Digits(char *out, unsigned s, unsigned f, uint64_t c) {
     uint64_t w = ascii8Digits(c);
     uint64_t c1 = c | 1;
     unsigned t = (unsigned)(64 - clz_int_64((int64_t)c1)) * 1233 >> 12;
@@ -248,7 +248,7 @@ static inline int renderDecimal8Digits(unsigned s, unsigned f, uint64_t c, char 
 
 // Integer output of 10^8 <= c < 10^16 after a sign of length s (0 or 1): writes out
 // and the NUL, returns the length.
-static inline int renderInteger16Digits(unsigned s, uint64_t c, char *out) {
+static inline int renderInteger16Digits(char *out, unsigned s, uint64_t c) {
     uint64_t hi = (uint64_t)umulHi_64_64x64((int64_t)c, (int64_t)M_U64_DIV_1E8_LANE) >> 26;
     uint64_t lo = c - hi * U64_1E8;
     unsigned t = (unsigned)(64 - clz_int_64((int64_t)hi)) * 1233 >> 12;
@@ -263,9 +263,9 @@ static inline int renderInteger16Digits(unsigned s, uint64_t c, char *out) {
 // d128_format's paths past the 8-digit and 16-digit integer paths, in their own frame:
 // d128_format reaches them by a tail call, so the two digit paths do not set up the
 // frame (and save the registers) that these need.
-static PRIM_NOINLINE int renderDecimalGeneral(D128 x, int formatStyle, char *out);
+static PRIM_NOINLINE int renderDecimalGeneral(char *out, D128 x, int formatStyle);
 
-int d128_format(D128 x, int formatStyle, char *out) {
+int d128_format(char *out, D128 x, int formatStyle) {
     // No finite-canonical test: both fast-path tests reject every other encoding. An
     // infinity or NaN (G0..G3 == 1111) and a Case B value (G0 G1 == 11) read a qExp
     // field of 6112 or more, above both ranges; a non-canonical Case A value has a
@@ -276,18 +276,18 @@ int d128_format(D128 x, int formatStyle, char *out) {
         if (c.dw1 == 0 && (uint64_t)c.dw0 < U64_1E8 &&
             (unsigned)(qExp - MIN_PLAIN_EXPONENT) <= (unsigned)-MIN_PLAIN_EXPONENT) {
             unsigned s = (d128_signFlag(x)) ? 1 : 0;
-            return renderDecimal8Digits(s, (unsigned)-qExp, (uint64_t)c.dw0, out);
+            return renderDecimal8Digits(out, s, (unsigned)-qExp, (uint64_t)c.dw0);
         }
         if (c.dw1 == 0 && qExp == 0 && (uint64_t)c.dw0 < U64_1E16) {
             unsigned s = (d128_signFlag(x)) ? 1 : 0;
-            return renderInteger16Digits(s, (uint64_t)c.dw0, out);
+            return renderInteger16Digits(out, s, (uint64_t)c.dw0);
         }
     }
-    return renderDecimalGeneral(x, formatStyle, out);
+    return renderDecimalGeneral(out, x, formatStyle);
 }
 
-static PRIM_NOINLINE int renderDecimalGeneral(D128 x, int formatStyle, char *out) {
-    D128_CANONICAL_ENTRY1(x, renderDecimalGeneral(x, formatStyle, out), D128_SPECIALS_IN_BODY);
+static PRIM_NOINLINE int renderDecimalGeneral(char *out, D128 x, int formatStyle) {
+    D128_CANONICAL_ENTRY1(x, renderDecimalGeneral(out, x, formatStyle), D128_SPECIALS_IN_BODY);
     if ((formatStyle == FORMAT_AUTO || formatStyle == FORMAT_ENGINEERING) && d128_isFinite(x)) {
         U128 c = d128_u128(x);
         if (c.dw1 == 0) {
@@ -295,30 +295,30 @@ static PRIM_NOINLINE int renderDecimalGeneral(D128 x, int formatStyle, char *out
             int qExp = d128_qExp(x);
             out[0] = (char)ascii_minus;
             if (qExp == 0) {
-                return renderIntegerU64(s, (uint64_t)c.dw0, out);
+                return renderIntegerU64(out, s, (uint64_t)c.dw0);
             }
             int n = digitLen_int_128(c.dw0, 0);
             int eExp = qExp + ((n == 0) ? 0 : n - 1);
             if (qExp < 0 && eExp >= MIN_PLAIN_EXPONENT) {
-                return renderDecimalU64(s, (uint64_t)c.dw0, n, -qExp, out);
+                return renderDecimalU64(out, s, (uint64_t)c.dw0, n, -qExp);
             }
         }
     }
-    return renderDecimalFull(x, formatStyle, out);
+    return renderDecimalFull(out, x, formatStyle);
 }
 
-static PRIM_NOINLINE int renderDecimalFull(D128 x, int formatStyle, char *out) {
+static PRIM_NOINLINE int renderDecimalFull(char *out, D128 x, int formatStyle) {
     uint8_t ascii[64];
     // A minus sign is always written at index 0; routines overwrite it for
     // non-negative values.
     ascii[0] = ascii_minus;
     int len;
     if (d128_isFinite(x)) {
-        len = toFiniteString(d128_signFlag(x), d128_qExp(x), d128_u128(x), formatStyle, ascii);
+        len = toFiniteString(ascii, d128_signFlag(x), d128_qExp(x), d128_u128(x), formatStyle);
     } else if (formatStyle == FORMAT_INTEL_LIBBID) {
-        len = toIntelLibbidNonFinite(x, ascii);
+        len = toIntelLibbidNonFinite(ascii, x);
     } else {
-        len = toNonFiniteString(x, ascii);
+        len = toNonFiniteString(ascii, x);
     }
     int i = 0;
     while (i < len) {
@@ -329,7 +329,7 @@ static PRIM_NOINLINE int renderDecimalFull(D128 x, int formatStyle, char *out) {
     return len;
 }
 
-static int toNonFiniteString(D128 x, uint8_t *ascii) {
+static int toNonFiniteString(uint8_t *ascii, D128 x) {
     int signBit = d128_signBit(x);
     if (d128_isInfinite(x)) {
         return copyLiteral(ascii, SPECIAL_VALUE_STRINGS[signBit]);
@@ -359,34 +359,34 @@ static int toNonFiniteString(D128 x, uint8_t *ascii) {
     ascii[i] = ascii_a; i += 1;
     ascii[i] = ascii_N; i += 1;
 
-    renderU128(digitLen, nanPayload, ascii, i);
+    renderU128(ascii, i, digitLen, nanPayload);
     return totalLen;
 }
 
-static int toFiniteString(bool sign, int qExp, U128 u128, int formatStyle, uint8_t *ascii) {
+static int toFiniteString(uint8_t *ascii, bool sign, int qExp, U128 u128, int formatStyle) {
     int digitLen = digitLen_int_128(u128.dw0, u128.dw1);
     int eExp = qExp + ((digitLen == 0) ? 0 : digitLen - 1);
     if (formatStyle == FORMAT_COEFFICIENT_QEXP) {
-        return toCoefficientQExpString(sign, qExp, u128, digitLen, ascii);
+        return toCoefficientQExpString(ascii, sign, qExp, u128, digitLen);
     }
     if (formatStyle == FORMAT_INTEL_LIBBID) {
-        return toIntelLibbidString(sign, qExp, u128, digitLen, ascii);
+        return toIntelLibbidString(ascii, sign, qExp, u128, digitLen);
     }
     if (formatStyle != FORMAT_EXPONENTIAL) {
         if (qExp == 0) {
-            return toIntegerString(sign, u128, ascii);
+            return toIntegerString(ascii, sign, u128);
         }
         if (qExp < 0 && eExp >= MIN_PLAIN_EXPONENT) {
-            return toDecimalPointString(sign, qExp, u128, digitLen, ascii);
+            return toDecimalPointString(ascii, sign, qExp, u128, digitLen);
         }
         if (formatStyle == FORMAT_ENGINEERING) {
-            return toEngineeringString(sign, eExp, u128, digitLen, ascii);
+            return toEngineeringString(ascii, sign, eExp, u128, digitLen);
         }
     }
-    return toExponentialString(sign, eExp, u128, digitLen, ascii);
+    return toExponentialString(ascii, sign, eExp, u128, digitLen);
 }
 
-static int toIntegerString(bool sign, U128 u128, uint8_t *ascii) {
+static int toIntegerString(uint8_t *ascii, bool sign, U128 u128) {
     int64_t signBit = (sign) ? 1 : 0;
     if (cmp_int_128x128(u128.dw0, u128.dw1, SMALL_INTEGER_MAXX, 0) < 0) {
         int64_t raw = (int64_t)((uint64_t)signBit << SMALL_INTEGER_MAXX_POW2) + u128.dw0;
@@ -398,11 +398,11 @@ static int toIntegerString(bool sign, U128 u128, uint8_t *ascii) {
     if (sign) {
         ascii[0] = ascii_minus;
     }
-    renderU128(digitLen, u128, ascii, signLen);
+    renderU128(ascii, signLen, digitLen, u128);
     return signLen + digitLen;
 }
 
-static int toDecimalPointString(bool sign, int qExp, U128 u128, int digitLen, uint8_t *ascii) {
+static int toDecimalPointString(uint8_t *ascii, bool sign, int qExp, U128 u128, int digitLen) {
     int digitsRightOfDecimal = -qExp;
     int leadingZeroCount = imax(1 + digitsRightOfDecimal - digitLen, 0);
     int signLen = (sign) ? 1 : 0;
@@ -420,11 +420,11 @@ static int toDecimalPointString(bool sign, int qExp, U128 u128, int digitLen, ui
             ascii[idx] = ascii_0;
             idx += 1;
         }
-        renderU128(digitLen, u128, ascii, signLen + leadingZeroCount + 1);
+        renderU128(ascii, signLen + leadingZeroCount + 1, digitLen, u128);
         return totalLen;
     }
     
-    renderU128(digitLen, u128, ascii, signLen);
+    renderU128(ascii, signLen, digitLen, u128);
     int iDot = totalLen - digitsRightOfDecimal - 1;
     int i = totalLen - 1;
     while (i > iDot) {
@@ -445,8 +445,8 @@ static inline void renderExponentDigits(uint8_t *p, int e, int n) {
     storeFour((char *)p, ascii4Digits((uint64_t)e) >> (8 * (4 - n)));
 }
 
-static int toExponentialString(bool sign, int eExp, U128 u128, int digitLen,
-                               uint8_t *ascii) {
+static int toExponentialString(uint8_t *ascii, bool sign, int eExp, U128 u128,
+                               int digitLen) {
     int eExpMask = eExp >> 31;
     int eExpAbs = (eExp ^ eExpMask) - eExpMask;
     int signLen = (sign) ? 1 : 0;
@@ -460,7 +460,7 @@ static int toExponentialString(bool sign, int eExp, U128 u128, int digitLen,
     if (sign) {
         ascii[0] = ascii_minus;
     }
-    renderU128(printedDigitLen, u128, ascii, signLen + decimalPointLen);
+    renderU128(ascii, signLen + decimalPointLen, printedDigitLen, u128);
     if (decimalPointLen > 0) {
         ascii[signLen] = ascii[signLen + 1];
         ascii[signLen + 1] = ascii_dot;
@@ -472,8 +472,8 @@ static int toExponentialString(bool sign, int eExp, U128 u128, int digitLen,
     return totalLen;
 }
 
-static int toEngineeringString(bool sign, int eExp, U128 u128, int digitLen,
-                               uint8_t *ascii) {
+static int toEngineeringString(uint8_t *ascii, bool sign, int eExp, U128 u128,
+                               int digitLen) {
     int signLen = (sign) ? 1 : 0;
     bool isZero = digitLen == 0;
     int zerExpAdjustment = 0;
@@ -518,7 +518,7 @@ static int toEngineeringString(bool sign, int eExp, U128 u128, int digitLen,
         int decimalPointLen = (digitLen > leftOfRadixPointCount) ? 1 : 0;
         int expAlignZeroCount = imin(imax(0, 1 + fnzExpAdjustment - digitLen), 2);
 
-        renderU128(digitLen, u128, ascii, signLen + decimalPointLen);
+        renderU128(ascii, signLen + decimalPointLen, digitLen, u128);
 
         if (expAlignZeroCount >= 1) {
             int startZeroIdx = signLen + decimalPointLen + digitLen;
@@ -546,7 +546,7 @@ static int toEngineeringString(bool sign, int eExp, U128 u128, int digitLen,
     return totalLen;
 }
 
-static int toCoefficientQExpString(bool sign, int qExp, U128 u128, int digitLen, uint8_t *ascii) {
+static int toCoefficientQExpString(uint8_t *ascii, bool sign, int qExp, U128 u128, int digitLen) {
     int signLen = (sign) ? 1 : 0;
     int qExpAbs = (qExp < 0) ? -qExp : qExp;
     int printedDigitLen = imax(digitLen, 1);
@@ -559,7 +559,7 @@ static int toCoefficientQExpString(bool sign, int qExp, U128 u128, int digitLen,
         ascii[0] = ascii_minus;
     }
     int i = signLen;
-    renderU128(printedDigitLen, u128, ascii, signLen);
+    renderU128(ascii, signLen, printedDigitLen, u128);
     i += printedDigitLen;
     ascii[i] = ascii_E;
     i += 1;
@@ -573,14 +573,14 @@ static int toCoefficientQExpString(bool sign, int qExp, U128 u128, int digitLen,
 
 // FORMAT_INTEL_LIBBID, the text of Intel libbid's bid128_to_string: the coefficient and
 // qExp form with a sign always, + or -.
-static int toIntelLibbidString(bool sign, int qExp, U128 u128, int digitLen, uint8_t *ascii) {
+static int toIntelLibbidString(uint8_t *ascii, bool sign, int qExp, U128 u128, int digitLen) {
     ascii[0] = (sign) ? ascii_minus : ascii_plus;
-    return 1 + toCoefficientQExpString(false, qExp, u128, digitLen, ascii + 1);
+    return 1 + toCoefficientQExpString(ascii + 1, false, qExp, u128, digitLen);
 }
 
 // FORMAT_INTEL_LIBBID's infinities and NaNs: +Inf, -Inf, +NaN, -NaN, +SNaN, -SNaN. A NaN's
 // payload is not shown, as bid128_to_string does not show it.
-static int toIntelLibbidNonFinite(D128 x, uint8_t *ascii) {
+static int toIntelLibbidNonFinite(uint8_t *ascii, D128 x) {
     int signBit = d128_signBit(x);
     int index = (d128_isInfinite(x)) ? 0 : ((d128_isNotSignaling(x)) ? 2 : 4);
     return copyLiteral(ascii, INTEL_LIBBID_SPECIAL_STRINGS[index + signBit]);

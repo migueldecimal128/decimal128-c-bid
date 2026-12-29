@@ -20,14 +20,14 @@ static const int64_t DIVISOR_1E8 = INT64_C(100000000);
 // signed range (the q1<<32 low-limb recombine in renderU128) is spelled as an
 // unsigned shift, which is defined everywhere independent of -fwrapv.
 
-static void render8DigitsBeforeIndex(int64_t dw, uint8_t *ascii, int offMaxx);
+static void render8DigitsBeforeIndex(uint8_t *ascii, int offMaxx, int64_t dw);
 
-void uIntToASCII(int digitPrintCount, int u, uint8_t *ascii, int off) {
+void uIntToASCII(uint8_t *ascii, int off, int digitPrintCount, int u) {
     verify("", u >= 0);
-    u64ToASCII(digitPrintCount, (int64_t)u, ascii, off);
+    u64ToASCII(ascii, off, digitPrintCount, (int64_t)u);
 }
 
-void u64ToASCII(int digitPrintCount, int64_t value, uint8_t *ascii, int off) {
+void u64ToASCII(uint8_t *ascii, int off, int digitPrintCount, int64_t value) {
     int digitsRemaining = digitPrintCount;
     int ich = off + digitsRemaining;
     int64_t t = value;
@@ -35,16 +35,16 @@ void u64ToASCII(int digitPrintCount, int64_t value, uint8_t *ascii, int off) {
         int64_t q = ushr_64_64(umulHi_64_64x64(t, M_U64_DIV_1E8), S_U64_DIV_1E8_HI);
         int64_t r = t - q * DIVISOR_1E8;
         t = q;
-        render8DigitsBeforeIndex(r, ascii, ich);
+        render8DigitsBeforeIndex(ascii, ich, r);
         ich -= 8;
         digitsRemaining -= 8;
     }
     if (digitsRemaining > 0) {
-        renderTailDigitsBeforeIndex(digitsRemaining, t, ascii, ich);
+        renderTailDigitsBeforeIndex(ascii, ich, digitsRemaining, t);
     }
 }
 
-void renderU128(int digitPrintCount, U128 value, uint8_t *ascii, int off) {
+void renderU128(uint8_t *ascii, int off, int digitPrintCount, U128 value) {
     int64_t hi = value.dw1;
     int64_t lo = value.dw0;
     int ich = off + digitPrintCount;
@@ -66,7 +66,7 @@ void renderU128(int digitPrintCount, U128 value, uint8_t *ascii, int off) {
         // signed range: assemble the low limb with an unsigned (logical) shift.
         lo = (int64_t)(((uint64_t)q1 << 32) + (uint64_t)q0);
         hi = q2;
-        render8DigitsBeforeIndex(r0, ascii, ich);
+        render8DigitsBeforeIndex(ascii, ich, r0);
         ich -= 8;
         remainingDigitCount -= 8;
     }
@@ -74,25 +74,25 @@ void renderU128(int digitPrintCount, U128 value, uint8_t *ascii, int off) {
         int64_t q = ushr_64_64(umulHi_64_64x64(lo, M_U64_DIV_1E8), S_U64_DIV_1E8_HI);
         int64_t r = lo - q * DIVISOR_1E8;
         lo = q;
-        render8DigitsBeforeIndex(r, ascii, ich);
+        render8DigitsBeforeIndex(ascii, ich, r);
         ich -= 8;
         remainingDigitCount -= 8;
     }
     if (remainingDigitCount > 0) {
-        renderTailDigitsBeforeIndex(remainingDigitCount, lo, ascii, ich);
+        renderTailDigitsBeforeIndex(ascii, ich, remainingDigitCount, lo);
     }
 }
 
 // Writes the 8 digits of dw < 1e8 to ascii[offMaxx - 8 .. offMaxx - 1]: two
 // storeAscii4Digits stores.
-static void render8DigitsBeforeIndex(int64_t dw, uint8_t *ascii, int offMaxx) {
+static void render8DigitsBeforeIndex(uint8_t *ascii, int offMaxx, int64_t dw) {
     int64_t abcd = ushr_64_64(umulHi_64_64x64(dw, M_U64_DIV_1E4), S_U64_DIV_1E4_HI);
     int64_t efgh = dw - abcd * 10000;
     storeAscii4Digits(ascii + offMaxx - 8, (uint64_t)abcd);
     storeAscii4Digits(ascii + offMaxx - 4, (uint64_t)efgh);
 }
 
-void renderTailDigitsBeforeIndex(int renderDigitCount, int64_t value, uint8_t *ascii, int offMaxx) {
+void renderTailDigitsBeforeIndex(uint8_t *ascii, int offMaxx, int renderDigitCount, int64_t value) {
     int64_t t = value;
     int remainingDigitCount = renderDigitCount;
     int ib = offMaxx;

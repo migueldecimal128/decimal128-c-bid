@@ -17,13 +17,13 @@
 // 4.7.2). Each renderer writes the low digitPrintCount decimal digits of value into
 // ascii, right-aligned, ending just before (off + digitPrintCount).
 
-void uIntToASCII(int digitPrintCount, int u, uint8_t *ascii, int off);
+void uIntToASCII(uint8_t *ascii, int off, int digitPrintCount, int u);
 // Render the low `digitPrintCount` decimal digits of `value` into `ascii`
 // starting at `off`. Returns `digitPrintCount`.
-void u64ToASCII(int digitPrintCount, int64_t value, uint8_t *ascii, int off);
+void u64ToASCII(uint8_t *ascii, int off, int digitPrintCount, int64_t value);
 // Render the low `digitPrintCount` decimal digits of `value` into `ascii`
 // starting at `off`. Returns `digitPrintCount`.
-void renderU128(int digitPrintCount, U128 value, uint8_t *ascii, int off);
-void renderTailDigitsBeforeIndex(int renderDigitCount, int64_t value, uint8_t *ascii, int offMaxx);
+void renderU128(uint8_t *ascii, int off, int digitPrintCount, U128 value);
+void renderTailDigitsBeforeIndex(uint8_t *ascii, int offMaxx, int renderDigitCount, int64_t value);
 
 #endif

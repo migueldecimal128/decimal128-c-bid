@@ -62,7 +62,7 @@ static void intelFlags(int reg, char *out) {
     if (reg & 0x08) { flags_set(&f, EXC754_OVERFLOW); }
     if (reg & 0x10) { flags_set(&f, EXC754_UNDERFLOW); }
     if (reg & 0x20) { flags_set(&f, EXC754_INEXACT); }
-    flags_exceptionLetters(&f, out);
+    flags_exceptionLetters(out, &f);
 }
 
 bool ic_parseLine(const char *line, RosettaCase *out) {

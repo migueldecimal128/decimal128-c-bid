@@ -138,7 +138,7 @@ static void checkFile(const char *file) {
             diffs += 1;
             if (diffs <= 20) {
                 char buf[64];
-                d128_format(got, FORMAT_AUTO, buf);
+                d128_format(buf, got, FORMAT_AUTO);
                 fprintf(stderr, "    %s | c: %s\n", original, buf);
             }
         }

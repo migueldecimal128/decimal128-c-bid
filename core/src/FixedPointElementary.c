@@ -353,7 +353,7 @@ static int firstDigit(const uint64_t s[4]) {
 // 192 bits kept after the leading zeros. The error is below 2^-187 of the result.
 static bool logNear1(D128 *out, int base, u128 d, int q, bool neg, Round rounding, Context *ctxnull) {
     uint64_t m[4];
-    int shift = lnNear1(d, q, neg, m);
+    int shift = lnNear1(m, d, q, neg);
     int guess = q + digitLen_u128(u128_lo(d), u128_hi(d)) - 1;
     if (base == FIXED_POINT_BASE_2) {
         divideByLn2(m);

@@ -165,7 +165,7 @@ int main(int argc, char *argv[]) {
                 }
             }
             sumT = d128_add_tte(sumT, t);
-            d128_format(t, FORMAT_AUTO, out_str);
+            d128_format(out_str, t, FORMAT_AUTO);
         } else {
             strcpy(out_str, "0.77");
         }
@@ -184,9 +184,9 @@ int main(int argc, char *argv[]) {
     printf("--\n");
 
     char strT[64], strB[64], strD[64];
-    d128_format(sumT, FORMAT_AUTO, strT);
-    d128_format(sumB, FORMAT_AUTO, strB);
-    d128_format(sumD, FORMAT_AUTO, strD);
+    d128_format(strT, sumT, FORMAT_AUTO);
+    d128_format(strB, sumB, FORMAT_AUTO);
+    d128_format(strD, sumD, FORMAT_AUTO);
 
     printf("   sumT = %s\n", strT);
     printf("   sumB = %s\n", strB);

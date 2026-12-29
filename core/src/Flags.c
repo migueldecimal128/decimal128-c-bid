@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 #include "Flags.h"
 
-int flags_exceptionLetters(const Flags *flags, char *out) {
+int flags_exceptionLetters(char *out, const Flags *flags) {
     int n = 0;
     if (flags_isSet(flags, EXC754_INEXACT)) { out[n] = 'x'; n += 1; }
     if (flags_isSet(flags, EXC754_UNDERFLOW)) { out[n] = 'u'; n += 1; }

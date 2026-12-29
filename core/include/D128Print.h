@@ -22,6 +22,6 @@
 // Renders `x` as text in `formatStyle`, one of the `FORMAT_*` styles. Writes into
 // `out` (NUL-terminated; `out` must hold >= 64 bytes) and returns the string
 // length.
-int d128_format(D128 x, int formatStyle, char *out);
+int d128_format(char *out, D128 x, int formatStyle);
 
 #endif

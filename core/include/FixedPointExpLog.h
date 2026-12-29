@@ -422,7 +422,7 @@ PRIM_ALWAYS_INLINE void lnCore(uint64_t v[3], uint64_t s[4]) {
 
 // |ln(1 + d * 10^q)| or, when neg, |ln(1 - d * 10^q)|, as m / 2^(the return value), for
 // d * 10^q below 2^-16. The error is below 2^-187 of it.
-PRIM_ALWAYS_INLINE int lnNear1(u128 d, int q, bool neg, uint64_t m[4]) {
+PRIM_ALWAYS_INLINE int lnNear1(uint64_t m[4], u128 d, int q, bool neg) {
     uint64_t p[7];
     int sh = ofDecimal_u64Array(p, d, q), top = 6;
     while (p[top] == 0) top--;

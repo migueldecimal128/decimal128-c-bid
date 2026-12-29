@@ -65,7 +65,7 @@ static const char *const bareStillAccepted[] = {
 
 static void checkRendersBare(const char *input, const char *expected) {
     char buf[64];
-    d128_format(d128_parseOrNaN(input), FORMAT_AUTO, buf);
+    d128_format(buf, d128_parseOrNaN(input), FORMAT_AUTO);
     CHECK(strcmp(buf, expected) == 0, "format(\"%s\") = \"%s\", expected \"%s\"", input, buf,
           expected);
 }

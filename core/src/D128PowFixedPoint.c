@@ -27,7 +27,7 @@ bool d128_powFixedPoint(D128 *out, D128 x, D128 y, Round rounding, Context *ctxn
     if (u128_is0(d)) { return false; } // x = 1
     if (u128_lt(d, u128_shr(unit, 16))) {
         lneg = u128_lt(c, unit);
-        shift = lnNear1(d, q, lneg, m);
+        shift = lnNear1(m, d, q, lneg);
     } else {
         int e = ((u128_hi(c) != 0) ? 64 + bitLen_u64(u128_hi(c)) : bitLen_u64(u128_lo(c))) - 1;
         u128 cf = (e == 0) ? pack_128_64x64(0, 0) : u128_shl(c, 128 - e);

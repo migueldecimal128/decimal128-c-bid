@@ -46,7 +46,7 @@ static inline const char *str(D128 x, int style) {
     static char buf[4][128];
     static int slot = 0;
     char *b = buf[slot++ & 3];
-    d128_format(x, style, b);
+    d128_format(b, x, style);
     return b;
 }
 

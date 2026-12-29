@@ -461,27 +461,27 @@ DispatchResult rdisp_run(const RosettaCase *tc, Context *ctx) {
     // toString family -> String. Phase E.
     case OP_d128_toString: {
         char buf[64];
-        d128_format(op0(tc, ctx), FORMAT_AUTO, buf);
+        d128_format(buf, op0(tc, ctx), FORMAT_AUTO);
         return strResult(tc, buf);
     }
     case OP_d128_toEngString: {
         char buf[64];
-        d128_format(op0(tc, ctx), FORMAT_ENGINEERING, buf);
+        d128_format(buf, op0(tc, ctx), FORMAT_ENGINEERING);
         return strResult(tc, buf);
     }
     case OP_d128_toExpString: {
         char buf[64];
-        d128_format(op0(tc, ctx), FORMAT_EXPONENTIAL, buf);
+        d128_format(buf, op0(tc, ctx), FORMAT_EXPONENTIAL);
         return strResult(tc, buf);
     }
     case OP_d128_toRawString: {
         char buf[64];
-        d128_format(op0(tc, ctx), FORMAT_COEFFICIENT_QEXP, buf);
+        d128_format(buf, op0(tc, ctx), FORMAT_COEFFICIENT_QEXP);
         return strResult(tc, buf);
     }
     case OP_d128_toIntelLibbidString: {
         char buf[64];
-        d128_format(op0(tc, ctx), FORMAT_INTEL_LIBBID, buf);
+        d128_format(buf, op0(tc, ctx), FORMAT_INTEL_LIBBID);
         return strResult(tc, buf);
     }
 
