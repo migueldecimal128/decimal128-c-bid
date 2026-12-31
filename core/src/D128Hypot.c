@@ -7,6 +7,7 @@
 
 #include "CalcBitLenDigitLen.h" // digitLen_u128
 #include "Finalize.h"           // finalize_128_ctxnull
+#include "MulPow10.h"           // mulPow10_128_128, mulPow10_256_128
 #include "FixedPointExpLog.h"   // u128, Fixed192, fixed*, mul_u64Array, sqr_u64Array, shr_u64Array
 #include "Residue.h"
 #include "Verify.h"
@@ -20,7 +21,6 @@
 // 9.2.2), or as near to it as 34 digits allow.
 
 static D128 hypotSpecial(D128 x, D128 y, Context *ctxnull);
-static void timesPow10(uint64_t r[4], u128 c, int k);
 static D128 hypotFnzFnz(D128 x, D128 y, Round rounding, Context *ctxnull);
 
 D128 d128_hypot_tte(D128 x, D128 y) { return d128_hypot_rnd_ctxnull(x, y, ROUND_TIES_TO_EVEN, NULL); }
@@ -65,21 +65,11 @@ static D128 hypotSpecial(D128 x, D128 y, Context *ctxnull) {
     U128 c = d128_u128(other);
     int q = d128_qExp(other), pad = q - low, room = 34 - digitLen_u128((uint64_t)c.dw0, (uint64_t)c.dw1);
     pad = (pad > room) ? room : pad;
-    u128 padded = pack_128_64x64((uint64_t)c.dw1, (uint64_t)c.dw0);
+    U128 padded = c;
     if (pad > 0) {
-        uint64_t t[4];
-        timesPow10(t, padded, pad);
-        padded = pack_128_64x64(t[1], t[0]);
+        padded = mulPow10_128_128(c.dw0, c.dw1, pad);
     }
-    return d128_fromSignQExpCoeff(false, q - pad, (U128){.dw0 = (int64_t)u128_lo(padded), .dw1 = (int64_t)u128_hi(padded)});
-}
-
-// r = c * 10^k, below 2^256.
-static void timesPow10(uint64_t r[4], u128 c, int k) {
-    uint64_t t[4], p[6], cw[2] = {u128_lo(c), u128_hi(c)};
-    pow10_4(&t[0], &t[1], &t[2], &t[3], k);
-    mul_u64Array(p, t, 4, cw, 2);
-    for (int i = 0; i < 4; i++) { r[i] = p[i]; }
+    return d128_fromSignQExpCoeff(false, q - pad, padded);
 }
 
 // r = floor(sqrt(n)), of at most 188 bits, and whether it is exact.
@@ -161,16 +151,17 @@ static D128 hypotFnzFnz(D128 x, D128 y, Round rounding, Context *ctxnull) {
     }
     if (sa - sb >= 20) { // a, and a relative 10^-38 at most
         int k = 34 - (sa - qa);
-        uint64_t t[4];
-        timesPow10(t, a, k);
-        return hypotResult(pack_128_64x64(t[1], t[0]), qa - k, RESIDUE_LT_HALF, rounding, ctxnull);
+        U128 padded = mulPow10_128_128((int64_t)u128_lo(a), (int64_t)u128_hi(a), k);
+        return hypotResult(pack_128_64x64((uint64_t)padded.dw1, (uint64_t)padded.dw0), qa - k, RESIDUE_LT_HALF, rounding, ctxnull);
     }
     // Both as whole numbers of 10^e, below 10^54, with at least 36 digits in the larger.
     int low = (qa < qb) ? qa : qb, e = low;
     if (sa - e < 36) { e = sa - 36; }
-    uint64_t u[4], v[4], p[6], s[6], r[3], c = 0;
-    timesPow10(u, a, qa - e);
-    timesPow10(v, b, qb - e);
+    U256 ua = mulPow10_256_128((int64_t)u128_lo(a), (int64_t)u128_hi(a), qa - e);
+    U256 vb = mulPow10_256_128((int64_t)u128_lo(b), (int64_t)u128_hi(b), qb - e);
+    uint64_t u[4] = {(uint64_t)ua.dw0, (uint64_t)ua.dw1, (uint64_t)ua.dw2, (uint64_t)ua.dw3};
+    uint64_t v[4] = {(uint64_t)vb.dw0, (uint64_t)vb.dw1, (uint64_t)vb.dw2, (uint64_t)vb.dw3};
+    uint64_t p[6], s[6], r[3], c = 0;
     sqr_u64Array(p, u, 3);
     sqr_u64Array(s, v, 3);
     for (int i = 0; i < 6; i++) { c = addCarry64(&s[i], c, p[i], s[i]); }
