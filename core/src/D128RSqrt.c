@@ -60,14 +60,14 @@ D128 d128_rSqrt_rnd_ctxnull(D128 x, Round rounding, Context *ctxnull) {
     return d128_zero(false, 0); // rSqrt(+inf) = +0, no exception
 }
 
-// The number of words of w[0 .. n) up to its top nonzero one.
-static int wordCount(const uint64_t *w, int n) {
+// The number of words of w[0 ..< n] up to its top nonzero one, at least 1.
+static int significantU64Indicator(const uint64_t *w, int n) {
     while ((n > 1) && (w[n - 1] == 0)) { n--; }
     return n;
 }
 
 // Whether w (n words) is a multiple of 10^k, k at most 19.
-static bool multipleOfPow10(const uint64_t *w, int n, int k) {
+static bool isMultipleOfPow10(const uint64_t *w, int n, int k) {
     uint64_t rem = 0;
     for (int i = n - 1; i >= 0; i--) { (void)udiv128_pow10(&rem, rem, w[i], k); }
     return rem == 0;
@@ -92,7 +92,7 @@ static D128 rSqrtFnz(D128 x, Round rounding, Context *ctxnull) {
     pow10_4(&t1[0], &t1[1], &t1[2], &t1[3], m1);
     pow10_4(&t2[0], &t2[1], &t2[2], &t2[3], m2);
     mul_u64Array(n, t1, 4, t2, 4);
-    int nn = wordCount(n, 8), nc = wordCount(c, 2);
+    int nn = significantU64Indicator(n, 8), nc = significantU64Indicator(c, 2);
     // R = floor(N / c), below 10^76 < 2^253, and whether anything is left over.
     uint64_t quotient[U64_STRING_MAX_COUNT] = {0};
     bool fraction = divideU64Strings(quotient, n, nn, c, nc);
@@ -131,7 +131,7 @@ static D128 rSqrtFnz(D128 x, Round rounding, Context *ctxnull) {
         // Exact if the digits the rounding dropped were zeros; then the preferred exponent
         // -floor(Q(x)/2), or as near as 34 digits allow.
         int sd = digitLen_u128(s[0], s[1]); // s <= 10^38 < 2^127
-        if (sd > 34 && !multipleOfPow10(s, 2, sd - 34)) { return result; }
+        if (sd > 34 && !isMultipleOfPow10(s, 2, sd - 34)) { return result; }
         int maxToStrip = -(q >> 1) - d128_qExp(result);
         if (maxToStrip > 0) { return d128_stripTrailingZeros(result, maxToStrip); }
     }
