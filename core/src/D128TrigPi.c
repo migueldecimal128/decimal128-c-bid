@@ -33,13 +33,13 @@ static D128 kernel(TrigPiFunction fn, bool neg, u128 n, int k, int a, Round roun
 static D128 one(bool neg, Context *ctxnull) { return d128_fromInt64QExp_ctxnull(neg ? -1 : 1, 0, ctxnull); }
 
 // fn is TRIG_PI_FUNCTION_SIN, _COS or _TAN: the public function being computed.
-static D128 trigPi(TrigPiFunction fn, D128 x, Round rounding, Context *ctxnull) {
-    D128_CANONICAL_ENTRY1(x, trigPi(fn, x, rounding, ctxnull), D128_SPECIALS_IN_BODY);
+static D128 trigPiImpl(TrigPiFunction fn, D128 x, Round rounding, Context *ctxnull) {
+    D128_CANONICAL_ENTRY1(x, trigPiImpl(fn, x, rounding, ctxnull), D128_SPECIALS_IN_BODY);
     if (rounding == ROUND_05_UP) {
         // Cold route: toward zero, then fix the last digit (Round05Up.h).
         Flags local = flags_make();
         Context tz = context_make(ROUND_TOWARD_ZERO, &local);
-        D128 t = trigPi(fn, x, ROUND_TOWARD_ZERO, &tz);
+        D128 t = trigPiImpl(fn, x, ROUND_TOWARD_ZERO, &tz);
         return round05Up_finish_ctxnull(t, &local, ctxnull);
     }
     if (d128_isNaN(x)) { return ctxNanOperand1_ctxnull(ctxnull, x); }
@@ -94,11 +94,11 @@ static D128 trigPi(TrigPiFunction fn, D128 x, Round rounding, Context *ctxnull) 
 
 #define TRIG_PI_ENTRIES(name, FN)                                                                            \
     D128 d128_##name##_rnd_ctxnull(D128 x, Round rounding, Context *ctxnull) {                                \
-        return trigPi(FN, x, rounding, ctxnull);                                                             \
+        return trigPiImpl(FN, x, rounding, ctxnull);                                                             \
     }                                                                                                        \
-    D128 d128_##name##_tte(D128 x) { return trigPi(FN, x, ROUND_TIES_TO_EVEN, NULL); }                       \
-    D128 d128_##name##_rnd(D128 x, Round rnd) { return trigPi(FN, x, rnd, NULL); }                           \
-    D128 d128_##name##_ctx(D128 x, Context *ctx) { return trigPi(FN, x, ctx->round, ctx); }
+    D128 d128_##name##_tte(D128 x) { return trigPiImpl(FN, x, ROUND_TIES_TO_EVEN, NULL); }                       \
+    D128 d128_##name##_rnd(D128 x, Round rnd) { return trigPiImpl(FN, x, rnd, NULL); }                           \
+    D128 d128_##name##_ctx(D128 x, Context *ctx) { return trigPiImpl(FN, x, ctx->round, ctx); }
 
 TRIG_PI_ENTRIES(sinPi, TRIG_PI_FUNCTION_SIN)
 TRIG_PI_ENTRIES(cosPi, TRIG_PI_FUNCTION_COS)

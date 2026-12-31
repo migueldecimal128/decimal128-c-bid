@@ -21,13 +21,13 @@
 // the rounding, in the base-2 float kernel (Base2FloatKernel.c), whose reduction takes any
 // exponent: correctly rounded.
 
-static D128 trig(TrigFunction fn, D128 x, Round rounding, Context *ctxnull) {
-    D128_CANONICAL_ENTRY1(x, trig(fn, x, rounding, ctxnull), D128_SPECIALS_IN_BODY);
+static D128 trigImpl(TrigFunction fn, D128 x, Round rounding, Context *ctxnull) {
+    D128_CANONICAL_ENTRY1(x, trigImpl(fn, x, rounding, ctxnull), D128_SPECIALS_IN_BODY);
     if (rounding == ROUND_05_UP) {
         // Cold route: toward zero, then fix the last digit (Round05Up.h).
         Flags local = flags_make();
         Context tz = context_make(ROUND_TOWARD_ZERO, &local);
-        D128 t = trig(fn, x, ROUND_TOWARD_ZERO, &tz);
+        D128 t = trigImpl(fn, x, ROUND_TOWARD_ZERO, &tz);
         return round05Up_finish_ctxnull(t, &local, ctxnull);
     }
     if (d128_isNaN(x)) { return ctxNanOperand1_ctxnull(ctxnull, x); }
@@ -53,11 +53,11 @@ static D128 trig(TrigFunction fn, D128 x, Round rounding, Context *ctxnull) {
 
 #define TRIG_ENTRIES(name, FN)                                                                               \
     D128 d128_##name##_rnd_ctxnull(D128 x, Round rounding, Context *ctxnull) {                                \
-        return trig(FN, x, rounding, ctxnull);                                                               \
+        return trigImpl(FN, x, rounding, ctxnull);                                                               \
     }                                                                                                        \
-    D128 d128_##name##_tte(D128 x) { return trig(FN, x, ROUND_TIES_TO_EVEN, NULL); }                         \
-    D128 d128_##name##_rnd(D128 x, Round rnd) { return trig(FN, x, rnd, NULL); }                             \
-    D128 d128_##name##_ctx(D128 x, Context *ctx) { return trig(FN, x, ctx->round, ctx); }
+    D128 d128_##name##_tte(D128 x) { return trigImpl(FN, x, ROUND_TIES_TO_EVEN, NULL); }                         \
+    D128 d128_##name##_rnd(D128 x, Round rnd) { return trigImpl(FN, x, rnd, NULL); }                             \
+    D128 d128_##name##_ctx(D128 x, Context *ctx) { return trigImpl(FN, x, ctx->round, ctx); }
 
 TRIG_ENTRIES(sin, TRIG_FUNCTION_SIN)
 TRIG_ENTRIES(cos, TRIG_FUNCTION_COS)

@@ -86,7 +86,7 @@ static D128 quotientRounded(bool neg, u128 z, int e, bool exactQ, Round rounding
 
 // The angle of the point ((-1)^left xc 10^xq, yc 10^yq), both nonzero and finite, with the sign
 // neg, in radians or, if pi, in half-revolutions; not an exact result.
-static D128 angle(bool pi, bool neg, bool left, u128 yc, int yq, u128 xc, int xq, Round rounding, Context *ctxnull) {
+static D128 inverseTrigImpl(bool pi, bool neg, bool left, u128 yc, int yq, u128 xc, int xq, Round rounding, Context *ctxnull) {
     int ny = digitLen_u128(u128_lo(yc), u128_hi(yc)), nx = digitLen_u128(u128_lo(xc), u128_hi(xc));
     int delta = (yq + ny) - (xq + nx); // y/x in (10^(delta - 1), 10^(delta + 1))
     D128 r;
@@ -146,7 +146,7 @@ static D128 arcTangent(bool pi, D128 x, Round rounding, Context *ctxnull) {
         return exact(neg, 25, -2, ctxnull); // atanPi(+-1)
     }
     if (!pi && (q + n <= -20)) { return fixedNudge(neg, c, q, false, rounding, ctxnull); } // x - x^3/3
-    return angle(pi, neg, false, c, q, pack_128_64x64(0, 1), 0, rounding, ctxnull);
+    return inverseTrigImpl(pi, neg, false, c, q, pack_128_64x64(0, 1), 0, rounding, ctxnull);
 }
 
 // asin, acos or their half-revolution forms
@@ -249,7 +249,7 @@ static D128 arcTangent2(bool pi, D128 y, D128 x, Round rounding, Context *ctxnul
             if (!u128_lt(a, b) && !u128_lt(b, a)) { return exact(neg, left ? 75 : 25, -2, ctxnull); }
         }
     }
-    return angle(pi, neg, left, yc, yq, xc, xq, rounding, ctxnull);
+    return inverseTrigImpl(pi, neg, left, yc, yq, xc, xq, rounding, ctxnull);
 }
 
 #define ONE_OPERAND_ENTRIES(name, CALL)                                                                      \

@@ -22,13 +22,13 @@
 // base-2 float kernel (Base2FloatKernel.c): correctly rounded. None of these values is exact: a function of a
 // nonzero algebraic number with a transcendental value (Lindemann-Weierstrass).
 
-static D128 hyperbolic(HyperbolicFunction fn, D128 x, Round rounding, Context *ctxnull) {
-    D128_CANONICAL_ENTRY1(x, hyperbolic(fn, x, rounding, ctxnull), D128_SPECIALS_IN_BODY);
+static D128 hyperbolicImpl(HyperbolicFunction fn, D128 x, Round rounding, Context *ctxnull) {
+    D128_CANONICAL_ENTRY1(x, hyperbolicImpl(fn, x, rounding, ctxnull), D128_SPECIALS_IN_BODY);
     if (rounding == ROUND_05_UP) {
         // Cold route: toward zero, then fix the last digit (Round05Up.h).
         Flags local = flags_make();
         Context tz = context_make(ROUND_TOWARD_ZERO, &local);
-        D128 t = hyperbolic(fn, x, ROUND_TOWARD_ZERO, &tz);
+        D128 t = hyperbolicImpl(fn, x, ROUND_TOWARD_ZERO, &tz);
         return round05Up_finish_ctxnull(t, &local, ctxnull);
     }
     if (d128_isNaN(x)) { return ctxNanOperand1_ctxnull(ctxnull, x); }
@@ -74,11 +74,11 @@ static D128 hyperbolic(HyperbolicFunction fn, D128 x, Round rounding, Context *c
 
 #define HYPERBOLIC_ENTRIES(name, FN)                                                                         \
     D128 d128_##name##_rnd_ctxnull(D128 x, Round rounding, Context *ctxnull) {                                \
-        return hyperbolic(FN, x, rounding, ctxnull);                                                         \
+        return hyperbolicImpl(FN, x, rounding, ctxnull);                                                         \
     }                                                                                                        \
-    D128 d128_##name##_tte(D128 x) { return hyperbolic(FN, x, ROUND_TIES_TO_EVEN, NULL); }                   \
-    D128 d128_##name##_rnd(D128 x, Round rnd) { return hyperbolic(FN, x, rnd, NULL); }                       \
-    D128 d128_##name##_ctx(D128 x, Context *ctx) { return hyperbolic(FN, x, ctx->round, ctx); }
+    D128 d128_##name##_tte(D128 x) { return hyperbolicImpl(FN, x, ROUND_TIES_TO_EVEN, NULL); }                   \
+    D128 d128_##name##_rnd(D128 x, Round rnd) { return hyperbolicImpl(FN, x, rnd, NULL); }                       \
+    D128 d128_##name##_ctx(D128 x, Context *ctx) { return hyperbolicImpl(FN, x, ctx->round, ctx); }
 
 HYPERBOLIC_ENTRIES(sinh, HYPERBOLIC_FUNCTION_SINH)
 HYPERBOLIC_ENTRIES(cosh, HYPERBOLIC_FUNCTION_COSH)
