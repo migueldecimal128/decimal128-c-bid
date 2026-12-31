@@ -24,4 +24,8 @@
 // length.
 int d128_format(char *out, D128 x, int formatStyle);
 
+// d128_format's general writer, past its digit paths; the same contract. Declared here
+// for the tests that compare the digit paths with it.
+int renderDecimalFull(char *out, D128 x, int formatStyle);
+
 #endif

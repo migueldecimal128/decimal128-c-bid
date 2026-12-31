@@ -14,7 +14,6 @@
 
 #include <string.h> // memcpy (lane store)
 
-static int renderDecimalFull(char *out, D128 x, int formatStyle);
 static int toNonFiniteString(uint8_t *ascii, D128 x);
 static int toFiniteString(uint8_t *ascii, bool sign, int qExp, U128 u128, int formatStyle);
 static int toIntegerString(uint8_t *ascii, bool sign, U128 u128);
@@ -307,7 +306,7 @@ static PRIM_NOINLINE int renderDecimalGeneral(char *out, D128 x, int formatStyle
     return renderDecimalFull(out, x, formatStyle);
 }
 
-static PRIM_NOINLINE int renderDecimalFull(char *out, D128 x, int formatStyle) {
+PRIM_NOINLINE int renderDecimalFull(char *out, D128 x, int formatStyle) {
     uint8_t ascii[64];
     // A minus sign is always written at index 0; routines overwrite it for
     // non-negative values.

@@ -72,7 +72,7 @@ foreach(t test_round_and_finalize128 test_round_and_finalize256 test_round_up te
          test_bexp_min_max test_d128_sqrt test_fits_int64 test_to_uint64 test_non_finite_payload test_parse_residual
          test_finance test_nan_paren_payload test_quantize_rnd
          test_decimal128_wrapper test_quiet_comparison test_compare_family test_finance_wrapper test_hash
-         test_from_int64_qexp test_quantize_coarser test_d128_accessors test_d128_noncanonical_sweep
+         test_from_int64_qexp test_quantize_coarser test_format_8_digit_path test_d128_accessors test_d128_noncanonical_sweep
          test_d128_canonicalize)
     add_executable(${t} tests/${t}.c)
     target_link_libraries(${t} PRIVATE core)
