@@ -9,8 +9,7 @@
 #include "FixedPointElementary.h" // fixedDecimal, roundFixed, fixedNudge
 #include "FixedPointExpLog.h"     // ofDecimal_fixed64_256, expCore, expFixed, lnCore, addMultiple, *_u64Array
 
-#define BASE2_FLOAT_BIT_COUNT 256
-#include "Base2FloatBody.h"
+#include "Base2FloatArithmetic.h"
 
 // Error bounds. A value v with a relative error below 2^-R, rounded to 34 digits (v below 10^34
 // units, 10^34 < 2^113), is off by less than 2^(113 - R) of a unit: fixedDecimal's window is R -
@@ -19,12 +18,12 @@
 // s = ln v has an absolute error below 6 of its 192 fraction bits, 2^-189.4, all told.
 
 // |x| = c 10^q as a 4-word number, from c times or divided by 19 digits at a time: |q| at most 76.
-static Base2Float decimalValue(u128 c, int q) { return W(pow10)(W(of128)(c), q); }
+static Base2Float decimalValue(u128 c, int q) { return pow10_base2Float(4, of128_base2Float(4, c), q); }
 
 // y 10^k from expCore: y has 188 fraction bits.
 static Base2Float expValue(Fixed192 y, int k) {
     uint64_t w[5] = {0, 0, y.w[0], y.w[1], y.w[2]};
-    return W(pow10)(W(norm)(w, 5, 4, false), k);
+    return pow10_base2Float(4, norm_base2Float(4, w, 5, 4, false), k);
 }
 
 // v, at least 10^-42 and below 2^128, rounded, its error being below 2^-window of a unit.
@@ -85,31 +84,31 @@ static bool roundLog(D128 *out, uint64_t s[4], bool halve, bool neg, Round round
 // The odd series near 0, for |x| below 2^-16: seven terms leave out less than 2^-224 of it.
 // sinh x / x = 1 + x^2/3! + x^4/5! + ...
 static Base2Float sinhOverX(Base2Float x2) {
-    Base2Float one = W(of)(1), s = one;
-    for (uint64_t n = 7; n >= 1; n--) { s = W(add)(one, W(divw)(W(mul)(x2, s), (2 * n) * (2 * n + 1))); }
+    Base2Float one = of_base2Float(4, 1), s = one;
+    for (uint64_t n = 7; n >= 1; n--) { s = add_base2Float(4, one, divw_base2Float(4, mul_base2Float(4, x2, s), (2 * n) * (2 * n + 1))); }
     return s;
 }
 
 // cosh x = 1 + x^2/2! + x^4/4! + ...
 static Base2Float coshSeries(Base2Float x2) {
-    Base2Float one = W(of)(1), s = one;
-    for (uint64_t n = 7; n >= 1; n--) { s = W(add)(one, W(divw)(W(mul)(x2, s), (2 * n - 1) * (2 * n))); }
+    Base2Float one = of_base2Float(4, 1), s = one;
+    for (uint64_t n = 7; n >= 1; n--) { s = add_base2Float(4, one, divw_base2Float(4, mul_base2Float(4, x2, s), (2 * n - 1) * (2 * n))); }
     return s;
 }
 
 // asinh x / x = 1 - x^2/6 + 3x^4/40 - ..., the ratio of the terms being -x^2 (2n - 1)^2 / (2n (2n + 1))
 static Base2Float asinhOverX(Base2Float x2) {
-    Base2Float one = W(of)(1), s = one;
+    Base2Float one = of_base2Float(4, 1), s = one;
     for (uint64_t n = 7; n >= 1; n--) {
-        s = W(sub)(one, W(divw)(W(mulw)(W(mul)(x2, s), (2 * n - 1) * (2 * n - 1)), (2 * n) * (2 * n + 1)));
+        s = sub_base2Float(4, one, divw_base2Float(4, mulw_base2Float(4, mul_base2Float(4, x2, s), (2 * n - 1) * (2 * n - 1)), (2 * n) * (2 * n + 1)));
     }
     return s;
 }
 
 // atanh x / x = 1 + x^2/3 + x^4/5 + ..., the ratio of the terms being x^2 (2n - 1) / (2n + 1)
 static Base2Float atanhOverX(Base2Float x2) {
-    Base2Float one = W(of)(1), s = one;
-    for (uint64_t n = 7; n >= 1; n--) { s = W(add)(one, W(divw)(W(mulw)(W(mul)(x2, s), 2 * n - 1), 2 * n + 1)); }
+    Base2Float one = of_base2Float(4, 1), s = one;
+    for (uint64_t n = 7; n >= 1; n--) { s = add_base2Float(4, one, divw_base2Float(4, mulw_base2Float(4, mul_base2Float(4, x2, s), 2 * n - 1), 2 * n + 1)); }
     return s;
 }
 
@@ -117,13 +116,13 @@ static Base2Float atanhOverX(Base2Float x2) {
 // leave out less than 2^-224: R is above 244, so the window can be 130. It must be that wide for
 // a short x, whose first terms can be exact in 34 digits: cosh 4E-16 = 1 + 8E-32 + 6.7E-64.
 static bool nearZero(D128 *out, HyperbolicFunction fn, bool neg, Base2Float x, Round rounding, Context *ctxnull) {
-    Base2Float x2 = W(sqr)(x), v;
+    Base2Float x2 = sqr_base2Float(4, x), v;
     switch (fn) {
-    case HYPERBOLIC_FUNCTION_SINH: v = W(mul)(x, sinhOverX(x2)); break;
+    case HYPERBOLIC_FUNCTION_SINH: v = mul_base2Float(4, x, sinhOverX(x2)); break;
     case HYPERBOLIC_FUNCTION_COSH: v = coshSeries(x2); break;
-    case HYPERBOLIC_FUNCTION_TANH: v = W(div)(W(mul)(x, sinhOverX(x2)), coshSeries(x2)); break;
-    case HYPERBOLIC_FUNCTION_ASINH: v = W(mul)(x, asinhOverX(x2)); break;
-    default: v = W(mul)(x, atanhOverX(x2)); break; // atanh
+    case HYPERBOLIC_FUNCTION_TANH: v = div_base2Float(4, mul_base2Float(4, x, sinhOverX(x2)), coshSeries(x2)); break;
+    case HYPERBOLIC_FUNCTION_ASINH: v = mul_base2Float(4, x, asinhOverX(x2)); break;
+    default: v = mul_base2Float(4, x, atanhOverX(x2)); break; // atanh
     }
     return roundValue(out, v, 130, neg, rounding, ctxnull);
 }
@@ -147,7 +146,7 @@ static bool expBased(D128 *out, HyperbolicFunction fn, bool neg, u128 c, int q, 
         Fixed192 y;
         int k;
         if (!expCore(&y, &k, o, false)) { return false; }
-        Base2Float one = W(of)(1), t = W(sub)(one, W(scale)(W(inv)(W(add)(expValue(y, k), one)), 1));
+        Base2Float one = of_base2Float(4, 1), t = sub_base2Float(4, one, scale_base2Float(inv_base2Float(4, add_base2Float(4, expValue(y, k), one)), 1));
         return roundValue(out, t, 69 + t.e, neg, rounding, ctxnull);
     }
     if (o[4] >= 70) { // e^|x| / 2 = e^(|x| - ln 2): e^-|x| is below 2^-89 of a unit, and expFixed's error 2^-75
@@ -171,10 +170,10 @@ static bool expBased(D128 *out, HyperbolicFunction fn, bool neg, u128 c, int q, 
     Fixed192 y1, y2;
     int k1, k2;
     if (!expCore(&y1, &k1, o, false) || !expCore(&y2, &k2, o2, true)) { return false; }
-    Base2Float e1 = expValue(y1, k1), e2 = expValue(y2, k2), sum = W(add)(e1, e2);
-    if (fn == HYPERBOLIC_FUNCTION_COSH) { return roundValue(out, W(scale)(sum, -1), 69, false, rounding, ctxnull); }
-    Base2Float d = W(sub)(e1, e2);
-    return roundValue(out, W(scale)(d, -1), 69 - (sum.e - d.e), neg, rounding, ctxnull);
+    Base2Float e1 = expValue(y1, k1), e2 = expValue(y2, k2), sum = add_base2Float(4, e1, e2);
+    if (fn == HYPERBOLIC_FUNCTION_COSH) { return roundValue(out, scale_base2Float(sum, -1), 69, false, rounding, ctxnull); }
+    Base2Float d = sub_base2Float(4, e1, e2);
+    return roundValue(out, scale_base2Float(d, -1), 69 - (sum.e - d.e), neg, rounding, ctxnull);
 }
 
 // asinh, acosh and atanh
@@ -185,26 +184,26 @@ static bool lnBased(D128 *out, HyperbolicFunction fn, bool neg, u128 c, int q, R
         lnOfTwice(s, c, q);
         return roundLog(out, s, false, neg, rounding, ctxnull);
     }
-    Base2Float x = decimalValue(c, q), one = W(of)(1);
+    Base2Float x = decimalValue(c, q), one = of_base2Float(4, 1);
     if ((fn != HYPERBOLIC_FUNCTION_ACOSH) && (x.e <= -16)) { return nearZero(out, fn, neg, x, rounding, ctxnull); } // below 2^-16
     if (fn == HYPERBOLIC_FUNCTION_ASINH) {
-        lnOfValue(s, W(add)(x, W(sqrt)(W(add)(W(sqr)(x), one)))); // ln(|x| + sqrt(x^2 + 1))
+        lnOfValue(s, add_base2Float(4, x, sqrt_base2Float(4, add_base2Float(4, sqr_base2Float(4, x), one)))); // ln(|x| + sqrt(x^2 + 1))
         return roundLog(out, s, false, neg, rounding, ctxnull);
     }
     // |x - 1|, exactly when q is from -34 to 0
     Base2Float less = ((q <= 0) && (q >= -34))
                   ? decimalValue(u128_lt(c, powerOfTen128(-q)) ? u128_sub(powerOfTen128(-q), c) : u128_sub(c, powerOfTen128(-q)), q)
-                  : W(sub)(x, one);
+                  : sub_base2Float(4, x, one);
     less.neg = false;
     if ((fn == HYPERBOLIC_FUNCTION_ACOSH) && (less.e <= -16)) { // d = x - 1 below 2^-16: 2 asinh sqrt(d/2), as nearZero
-        Base2Float half = W(scale)(less, -1), y = W(sqrt)(half);
-        return roundValue(out, W(scale)(W(mul)(y, asinhOverX(half)), 1), 130, false, rounding, ctxnull);
+        Base2Float half = scale_base2Float(less, -1), y = sqrt_base2Float(4, half);
+        return roundValue(out, scale_base2Float(mul_base2Float(4, y, asinhOverX(half)), 1), 130, false, rounding, ctxnull);
     }
     if (fn == HYPERBOLIC_FUNCTION_ACOSH) { // ln(1 + d + sqrt(d (d + 2))), d = x - 1
-        lnOfValue(s, W(add)(one, W(add)(less, W(sqrt)(W(mul)(less, W(add)(less, W(of)(2)))))));
+        lnOfValue(s, add_base2Float(4, one, add_base2Float(4, less, sqrt_base2Float(4, mul_base2Float(4, less, add_base2Float(4, less, of_base2Float(4, 2)))))));
         return roundLog(out, s, false, false, rounding, ctxnull);
     }
-    lnOfValue(s, W(div)(W(add)(one, x), less)); // atanh: ln((1 + |x|) / (1 - |x|)) / 2
+    lnOfValue(s, div_base2Float(4, add_base2Float(4, one, x), less)); // atanh: ln((1 + |x|) / (1 - |x|)) / 2
     return roundLog(out, s, true, neg, rounding, ctxnull);
 }
 

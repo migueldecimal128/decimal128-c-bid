@@ -10,8 +10,7 @@
 #include "FixedPointTrigTables.h"
 #include "Base2FloatTables.h"  // BASE2_FLOAT_PI
 
-#define BASE2_FLOAT_BIT_COUNT 256
-#include "Base2FloatBody.h"
+#include "Base2FloatArithmetic.h"
 
 // v times 10^e10, v at least 10^-42 and below 2^128, rounded, its relative error being below
 // 2^-(window + 114) (a 34-digit value is below 2^113 units).
@@ -27,15 +26,15 @@ static bool roundValue(D128 *out, Base2Float v, int e10, int window, bool neg, R
 
 // sin t / t = 1 - t^2/3! + t^4/5! - ..., for t below 2^-9.9: ten terms leave out less than 2^-250.
 static Base2Float sinOverT(Base2Float t2) {
-    Base2Float one = W(of)(1), s = one;
-    for (uint64_t n = 10; n >= 1; n--) { s = W(sub)(one, W(divw)(W(mul)(t2, s), (2 * n) * (2 * n + 1))); }
+    Base2Float one = of_base2Float(4, 1), s = one;
+    for (uint64_t n = 10; n >= 1; n--) { s = sub_base2Float(4, one, divw_base2Float(4, mul_base2Float(4, t2, s), (2 * n) * (2 * n + 1))); }
     return s;
 }
 
 // cos t = 1 - t^2/2! + t^4/4! - ...
 static Base2Float cosSeries(Base2Float t2) {
-    Base2Float one = W(of)(1), s = one;
-    for (uint64_t n = 10; n >= 1; n--) { s = W(sub)(one, W(divw)(W(mul)(t2, s), (2 * n - 1) * (2 * n))); }
+    Base2Float one = of_base2Float(4, 1), s = one;
+    for (uint64_t n = 10; n >= 1; n--) { s = sub_base2Float(4, one, divw_base2Float(4, mul_base2Float(4, t2, s), (2 * n - 1) * (2 * n))); }
     return s;
 }
 
@@ -119,7 +118,7 @@ bool fixedPointTrigPi(D128 *out, TrigPiFunction fn, bool neg, u128 n, int k, int
         if (fn != TRIG_PI_FUNCTION_SIN && fn != TRIG_PI_FUNCTION_TAN) { return false; } // not taken: see the caller
         // pi n / 2^a / 100, times 10^(2 - k), below 10^33 for fixedDecimal: sin a little below,
         // tan a little above
-        Base2Float v = W(divPow10w)(W(scale)(W(mul)(W(load)(BASE2_FLOAT_PI, 2), W(of128)(n)), -a), 2);
+        Base2Float v = divPow10w_base2Float(4, scale_base2Float(mul_base2Float(4, load_base2Float(4, BASE2_FLOAT_PI, 2), of128_base2Float(4, n)), -a), 2);
         return roundValue(out, v, 2 - k, 130, neg, rounding, ctxnull);
     }
     uint64_t o[7];
@@ -296,11 +295,11 @@ bool fixedPointTrigNearZero(D128 *out, TrigFunction fn, bool xneg, u128 c, int q
     // The series in x itself, each 4-word step within 2^-252 of it: R above 244, so the window
     // can be 130, as for the hyperbolic functions near 0. It must be that wide for a short x,
     // whose first terms can be exact in 34 digits: cos 1E-15 = 1 - 5E-31 + 4.2E-62.
-    Base2Float x = W(pow10)(W(of128)(c), q), x2 = W(sqr)(x), v;
+    Base2Float x = pow10_base2Float(4, of128_base2Float(4, c), q), x2 = sqr_base2Float(4, x), v;
     switch (fn) {
-    case TRIG_FUNCTION_SIN: v = W(mul)(x, sinOverT(x2)); break;
+    case TRIG_FUNCTION_SIN: v = mul_base2Float(4, x, sinOverT(x2)); break;
     case TRIG_FUNCTION_COS: v = cosSeries(x2); break;
-    default: v = W(div)(W(mul)(x, sinOverT(x2)), cosSeries(x2)); break;
+    default: v = div_base2Float(4, mul_base2Float(4, x, sinOverT(x2)), cosSeries(x2)); break;
     }
     return roundValue(out, v, 0, 130, (fn == TRIG_FUNCTION_COS) ? false : xneg, rounding, ctxnull);
 }
@@ -498,16 +497,16 @@ bool fixedPointArcNearZero(D128 *out, bool asin, bool neg, u128 yc, u128 xc, int
     // be exact in 34 digits (asin 6E-16 = 6E-16 + 3.6E-47 + ...). t below 10^-3: 13 terms leave out
     // below t^28 < 2^-279 of it; each 4-word step is within 2^-252, so R is above 244 and the window
     // 130.
-    Base2Float t = W(div)(W(pow10)(W(of128)(yc), q), W(of128)(xc)), t2 = W(sqr)(t), one = W(of)(1), s;
+    Base2Float t = div_base2Float(4, pow10_base2Float(4, of128_base2Float(4, yc), q), of128_base2Float(4, xc)), t2 = sqr_base2Float(4, t), one = of_base2Float(4, 1), s;
     if (asin) { // asin t = t (1 + t^2/6 (1 + 9 t^2/20 (1 + ...))), the ratios (2k - 1)^2 / (2k (2k + 1))
         s = one;
-        for (uint64_t k = 13; k >= 1; k--) { s = W(add)(one, W(divw)(W(mulw)(W(mul)(t2, s), (2 * k - 1) * (2 * k - 1)), (2 * k) * (2 * k + 1))); }
+        for (uint64_t k = 13; k >= 1; k--) { s = add_base2Float(4, one, divw_base2Float(4, mulw_base2Float(4, mul_base2Float(4, t2, s), (2 * k - 1) * (2 * k - 1)), (2 * k) * (2 * k + 1))); }
     } else { // atan t = t (1 - t^2/3 + t^4/5 - ...)
-        s = W(divw)(one, 27);
+        s = divw_base2Float(4, one, 27);
         for (uint64_t k = 12;; k--) {
-            s = W(sub)(W(divw)(one, 2 * k + 1), W(mul)(t2, s));
+            s = sub_base2Float(4, divw_base2Float(4, one, 2 * k + 1), mul_base2Float(4, t2, s));
             if (k == 0) { break; }
         }
     }
-    return roundValue(out, W(mul)(t, s), 0, 130, neg, rounding, ctxnull);
+    return roundValue(out, mul_base2Float(4, t, s), 0, 130, neg, rounding, ctxnull);
 }

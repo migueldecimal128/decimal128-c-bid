@@ -5,7 +5,7 @@
 
 // sinh, cosh and tanh on the fixed-point e^x of FixedPointExpLog.h (expCore), asinh, acosh and
 // atanh on its ln(1 + v) (lnCore), with short series near 0 and a 4-word binary floating point
-// (Base2FloatBody.h) between them. Like FixedPointElementary.h's functions, each
+// (Base2FloatArithmetic.h) between them. Like FixedPointElementary.h's functions, each
 // returns true with the correctly rounded result in *out and its flags in ctxnull when its error
 // bound decides the rounding, and false, with no result and no flags, when it does not; the
 // caller then takes the base-2 float kernel (Base2FloatKernel.h).

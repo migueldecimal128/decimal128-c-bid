@@ -3,7 +3,7 @@
 #ifndef DECIMAL128C_CORE_BASE2FLOATKERNEL_H
 #define DECIMAL128C_CORE_BASE2FLOATKERNEL_H
 
-// The base-2 float kernel: Base2Float384, then Base2Float768 (Base2FloatBody.h), for the results
+// The base-2 float kernel: 6 words, then 12 (Base2FloatArithmetic.h), for the results
 // the fixed-point paths cannot decide. Slow, simple and right: ported from decimal128-c-libbid
 // 648b420 (src/bid_wide.c, src/bid_wide_impl.h), which checks it against a 20,000-bit oracle.
 
