@@ -33,10 +33,14 @@
 #include "D128Pow.h"
 #include "D128Powr.h"
 #include "D128Hypot.h"
+#include "D128Hyperbolic.h"
+#include "D128InverseTrig.h"
 #include "D128RSqrt.h"
 #include "D128Pown.h"
 #include "D128Rootn.h"
 #include "D128Sqrt.h"
+#include "D128Trig.h"
+#include "D128TrigPi.h"
 #include "Flags.h"
 
 #ifndef DIGEST_RESOURCES_DIR
@@ -158,6 +162,60 @@ static D128 digestCall(const char *op, DigestRng *rng, Round mode, Context *ctx)
     if (strcmp(op, "rSqrt") == 0) {
         return d128_rSqrt_rnd_ctxnull(digestDecimal(rng), mode, ctx);
     }
+    if (strcmp(op, "sinh") == 0) {
+        return d128_sinh_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+    }
+    if (strcmp(op, "cosh") == 0) {
+        return d128_cosh_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+    }
+    if (strcmp(op, "tanh") == 0) {
+        return d128_tanh_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+    }
+    if (strcmp(op, "asinh") == 0) {
+        return d128_asinh_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+    }
+    if (strcmp(op, "acosh") == 0) {
+        return d128_acosh_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+    }
+    if (strcmp(op, "atanh") == 0) {
+        return d128_atanh_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+    }
+    if (strcmp(op, "sin") == 0) {
+        return d128_sin_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+    }
+    if (strcmp(op, "cos") == 0) {
+        return d128_cos_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+    }
+    if (strcmp(op, "tan") == 0) {
+        return d128_tan_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+    }
+    if (strcmp(op, "asin") == 0) {
+        return d128_asin_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+    }
+    if (strcmp(op, "acos") == 0) {
+        return d128_acos_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+    }
+    if (strcmp(op, "atan") == 0) {
+        return d128_atan_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+    }
+    if (strcmp(op, "sinPi") == 0) {
+        return d128_sinPi_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+    }
+    if (strcmp(op, "cosPi") == 0) {
+        return d128_cosPi_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+    }
+    if (strcmp(op, "tanPi") == 0) {
+        return d128_tanPi_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+    }
+    if (strcmp(op, "asinPi") == 0) {
+        return d128_asinPi_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+    }
+    if (strcmp(op, "acosPi") == 0) {
+        return d128_acosPi_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+    }
+    if (strcmp(op, "atanPi") == 0) {
+        return d128_atanPi_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+    }
     if (strcmp(op, "log") == 0) {
         return d128_log_rnd_ctxnull(digestDecimal(rng), mode, ctx);
     }
@@ -209,6 +267,13 @@ static D128 digestCall(const char *op, DigestRng *rng, Round mode, Context *ctx)
     }
     if (strcmp(op, "quantize") == 0) {
         return d128_quantize_rnd_ctxnull(x, y, mode, ctx);
+    }
+    // The first operand drawn is the first argument: atan2(y, x) is called with (x, y) here.
+    if (strcmp(op, "atan2") == 0) {
+        return d128_atan2_rnd_ctxnull(x, y, mode, ctx);
+    }
+    if (strcmp(op, "atan2Pi") == 0) {
+        return d128_atan2Pi_rnd_ctxnull(x, y, mode, ctx);
     }
     if (strcmp(op, "fma") == 0) {
         D128 z = digestDecimal(rng);
